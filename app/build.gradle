@@ -1,0 +1,48 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.dex25.desktop'
+    compileSdk 29
+
+    defaultConfig {
+        applicationId 'com.dex25.desktop'
+        minSdk 29
+        targetSdk 29
+        versionCode 100
+        versionName '1.0-dex-s25'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs << '-Xmaxerrs' << '400' << '-Xmaxwarns' << '200'
+    }
+
+    signingConfigs {
+        // Keystore FIJO dentro del repo: sin esto cada corrida de Actions firma con su debug keystore
+        // efímero, la firma cambia y el teléfono RECHAZA la actualización (INSTALL_FAILED_UPDATE_
+        // INCOMPATIBLE). Es la razón por la que el móvil seguía mostrando la app anterior.
+        debug {
+            storeFile file('../keystore/dex25.p12')
+            storePassword 'dex25dex'
+            storeType 'PKCS12'
+            keyAlias 'dex25'
+            keyPassword 'dex25dex'
+        }
+        release {
+            storeFile file('../keystore/dex25.p12')
+            storePassword 'dex25dex'
+            storeType 'PKCS12'
+            keyAlias 'dex25'
+            keyPassword 'dex25dex'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release { signingConfig signingConfigs.release; minifyEnabled false }
+    }
+}

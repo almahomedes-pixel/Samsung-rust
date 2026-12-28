@@ -1,16 +1,16 @@
-# Entorno de trabajo
-.venv*/
-__pycache__/
-.DS_Store
-
-# Android / Gradle
 .gradle/
 build/
+app/build/
 local.properties
 *.iml
 .idea/
 .cxx/
+captures/
 
-# Núcleo Rust
-dexrust-core/target/
-app/src/main/jniLibs/*.so
+# utilería del agente (no es parte del proyecto)
+.venv-check/
+.venv-s25/
+.rolldocs/
+__pycache__/
+*.json
+!app/src/main/assets/*.json

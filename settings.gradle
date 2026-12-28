@@ -1,0 +1,2 @@
+rootProject.name = 'DeX25'
+include ':app'

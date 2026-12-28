@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dex_accent">#4D8DFF</color>
+    <color name="dex_text">#F2F6FC</color>
+    <color name="dex_text_dim">#9FB2CC</color>
+    <color name="dex_wall_top">#FF16223A</color>
+    <color name="dex_wall_bottom">#FF070B14</color>
+</resources>
