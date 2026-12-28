@@ -228,6 +228,20 @@ final class DexSpring {
         Choreographer.getInstance().postFrameCallback(ticker);
     }
 
+    private static final int MAX_WAIT_FRAMES = 150; // ~2,5 s a 60 fps esperando el enganche
+
+    /** Lleva el resorte a su valor final, lo retira de la lista y avisa al callback. */
+    private static void finish(int liveIndex, Spring s, boolean timedOut) { // timedOut: se rindió la espera
+        View v = s.view;
+        if (v != null) applyRaw(v, s.prop, s.target);
+        Runnable end = s.onEnd;
+        s.onEnd = null;
+        if (liveIndex >= 0 && liveIndex < LIVE.size() && LIVE.get(liveIndex) == s) LIVE.remove(liveIndex);
+        else LIVE.remove(s);
+        if (v != null && s.prop == ALPHA && s.target <= 0.01f) v.setVisibility(View.GONE);
+        if (end != null) end.run();
+    }
+
     private static final Choreographer.FrameCallback ticker = new Choreographer.FrameCallback() {
         @Override public void doFrame(long frameTimeNanos) {
             int n = LIVE.size();
@@ -245,16 +259,20 @@ final class DexSpring {
                 int index = LIVE.indexOf(s); // pudo cancelarse desde un callback
                 if (index < 0) continue;
                 View v = s.view;
-                if (v == null || !v.isAttachedToWindow()) { LIVE.remove(index); continue; }
+                if (v == null) { LIVE.remove(index); continue; }
+                if (!v.isAttachedToWindow()) {
+                    // Android engancha la jerarquía a la ventana después de onCreate, así que
+                    // un resorte nacido ahí (intro del escritorio, rejilla de apps) aún no puede
+                    // aplicarse. Se congela y espera: borrarlo dejaría la vista en alpha 0,
+                    // que es exactamente el escritorio negro que se veía tras la animación.
+                    if (++s.detached > MAX_WAIT_FRAMES) finish(index, s, true);
+                    continue;
+                }
+                s.detached = 0;
                 integrate(s, dt);
                 applyRaw(v, s.prop, s.value);
                 if (Math.abs(s.target - s.value) < s.epsilon() && Math.abs(s.velocity) < 12f) {
-                    applyRaw(v, s.prop, s.target);
-                    Runnable end = s.onEnd;
-                    s.onEnd = null;
-                    LIVE.remove(s);
-                    if (s.prop == ALPHA && s.target <= 0.01f) v.setVisibility(View.GONE);
-                    if (end != null) end.run();
+                    finish(index, s, false);
                 }
             }
             if (LIVE.isEmpty()) { ticking = false; return; }
@@ -306,6 +324,7 @@ final class DexSpring {
         final View view;
         final int prop;
         float value, target, velocity, stiffness, damping;
+        int detached;          // cuadros esperando a que la vista se enganche a la ventana
         Runnable onEnd;
 
         Spring(View view, int prop, float value) {

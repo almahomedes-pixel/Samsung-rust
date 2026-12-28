@@ -598,7 +598,24 @@ public class DesktopActivity extends Activity {
             });
         }
         if (desktopCanvas != null) DexSpring.reveal(desktopCanvas, 90L);
+        // Red de seguridad: el escritorio jamás puede quedar invisible.
+        rootLayout.postDelayed(bootSafetyNet, 1400L);
     }
+
+    /** Si un resorte se interrumpió a media introducción, devuelve todo a visible. */
+    private final Runnable bootSafetyNet = new Runnable() {
+        @Override public void run() {
+            forceVisible(rootLayout);
+            forceVisible(desktopCanvas);
+            forceVisible(findViewById(R.id.dex_taskbar));
+        }
+
+        private void forceVisible(View v) {
+            if (v == null || DexSpring.isMoving(v)) return;
+            if (v.getAlpha() < 0.99f) v.setAlpha(1f);
+            if (v.getTranslationY() != 0f) v.setTranslationY(0f);
+        }
+    };
 
     /** Velo de profundidad bajo los paneles abiertos. */
     private void setScrim(boolean on) {
