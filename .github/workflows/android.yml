@@ -91,7 +91,28 @@ jobs:
 
       - name: Construir el APK de prueba
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle --no-daemon :app:assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle.log
+
+      # El log crudo vive en un host externo; las anotaciones sí se leen por API,
+      # así que el fallo se copia aquí para poder diagnosticarlo.
+      - name: Volcar el fallo en las anotaciones
+        if: failure()
+        run: |
+          {
+            echo '## Fallo de compilación'
+            echo '```text'
+            sed -n '/What went wrong/,/^\* Try/p' /tmp/gradle.log | head -40
+            grep -E "error:|ERROR:|FAILURE:|Execution failed|Caused by:" /tmp/gradle.log | head -25
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "error:|ERROR:|Execution failed for task|FAILURE: Build|What went wrong|Caused by:|not found" /tmp/gradle.log \
+            | head -14 | while IFS= read -r line; do
+              clean="${line//$'\r'/}"
+              printf '::error::%s\n' "${clean//%/%25}"
+            done
+          exit 1
 
       - name: Mostrar el resultado
         run: |

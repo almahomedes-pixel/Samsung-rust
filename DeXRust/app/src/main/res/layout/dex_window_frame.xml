@@ -2,7 +2,7 @@
 <!-- Marco de ventana DeX: barra de título con icono, controles circulares y esquinas de 18dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/dex_window_bg"
-    android:elevation="10dp" android:orientation="vertical" android:clipToOutline="true">
+    android:elevation="10dp" android:orientation="vertical">
     <LinearLayout android:id="@+id/dex_win_titlebar" android:layout_width="match_parent" android:layout_height="40dp"
         android:background="@drawable/dex_win_titlebar_inactive" android:gravity="center_vertical"
         android:orientation="horizontal" android:paddingStart="10dp" android:paddingEnd="8dp">

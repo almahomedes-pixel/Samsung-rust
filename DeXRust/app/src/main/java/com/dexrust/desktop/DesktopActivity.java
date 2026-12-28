@@ -1978,6 +1978,9 @@ public class DesktopActivity extends Activity {
     }
 
     private void attachWindowHandlers(int winId, View win, String pkg, String title) {
+        // En Android 10 el recorte a la silueta sólo se puede pedir desde código
+        // (android:clipToOutline en XML recién existe desde API 31).
+        win.setClipToOutline(true);
         DisplayResolutionManager.ResolutionPreset p = DisplayResolutionManager.PRESETS.get(currentPresetIndex);
         int initW = Math.min((int) (680 * p.virtualScale), desktopCanvas.getWidth() > 0 ? desktopCanvas.getWidth() - 48 : 860);
         int initH = Math.min((int) (420 * p.virtualScale), desktopCanvas.getHeight() > 0 ? desktopCanvas.getHeight() - 48 : 540);
