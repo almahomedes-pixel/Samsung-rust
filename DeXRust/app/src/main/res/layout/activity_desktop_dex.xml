@@ -167,9 +167,12 @@
     <!-- Tiras de borde para los gestos del teléfono: arriba = notificaciones,
          derecha = panel rápido. Van por encima de todo y son finas, así que no
          le roban toques al escritorio ni a las ventanas. -->
+    <!-- Dejan libre el extremo derecho (176 dp) para que los botones cerrar/agrandar de una ventana
+         maximizada sigan recibiendo el toque: la tira no puede taparlos. -->
     <View android:id="@+id/dex_edge_top" android:layout_width="match_parent" android:layout_height="24dp"
-        android:layout_alignParentTop="true" android:background="@drawable/dex_edge_top_hint"
-        android:clickable="true" android:elevation="34dp" android:focusable="true" />
+        android:layout_alignParentTop="true" android:layout_marginEnd="176dp"
+        android:background="@drawable/dex_edge_top_hint" android:clickable="true"
+        android:elevation="34dp" android:focusable="true" />
     <View android:id="@+id/dex_edge_right" android:layout_width="20dp" android:layout_height="match_parent"
         android:layout_above="@+id/dex_taskbar" android:layout_alignParentEnd="true"
         android:background="@drawable/dex_edge_right_hint" android:clickable="true"

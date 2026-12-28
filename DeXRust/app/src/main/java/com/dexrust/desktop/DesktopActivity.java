@@ -2269,8 +2269,10 @@ public class DesktopActivity extends Activity {
         DisplayResolutionManager.ResolutionPreset p = DisplayResolutionManager.PRESETS.get(currentPresetIndex);
         int initW = Math.min((int) (680 * p.virtualScale), desktopCanvas.getWidth() > 0 ? desktopCanvas.getWidth() - 48 : 860);
         int initH = Math.min((int) (420 * p.virtualScale), desktopCanvas.getHeight() > 0 ? desktopCanvas.getHeight() - 48 : 540);
-        float initX = 48f + (winId * 24f);
-        float initY = 36f + (winId * 24f);
+        float initX = dp(16) + (winId * dp(20));
+        // Nace por debajo de la tira de gestos del borde superior (24 dp): si no, arrastrar la barra
+        // de título desde arriba abriría las notificaciones en vez de mover la ventana.
+        float initY = dp(34) + (winId * dp(20));
         win.setX(initX);
         win.setY(initY);
         desktopCanvas.addView(win, new FrameLayout.LayoutParams(Math.max(360, initW), Math.max(260, initH)));
