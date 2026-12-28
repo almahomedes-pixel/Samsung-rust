@@ -16,3 +16,6 @@ __pycache__/
 !app/src/main/assets/*.json
 
 *.zip
+
+# capturas de referencia usadas para el diseño (material de trabajo, no código)
+image-search/
