@@ -98,9 +98,30 @@ los resortes son cálculo propio, no dependen de la versión del sistema.
 
 ## 6. Verificación
 
-- Los 18 fuentes Java pasan el analizador sintáctico (`javalang`) y todas las llamadas a `DexSpring`
-  corresponden a sobrecargas existentes.
-- Los XML de recursos y el manifiesto están bien formados; se comprobó que cada `R.id`, `R.drawable`,
-  `R.anim`, `R.layout` y `R.color` referenciado existe (los únicos no resueltos son `android.R.*`).
-- No se generó APK: el entorno no tiene Android SDK, NDK ni `cargo-ndk`. Prueba en el teléfono pendiente;
-  lo más sensato es comprobar primero el arranque, la apertura del cajón y el arrastre/maximizado de ventanas.
+- **El APK se compila**: el flujo `APK DeXRust` de GitHub Actions (`.github/workflows/android.yml`)
+  terminó en verde y publicó el artefacto `DeXRust-debug-apk` (~379 KB, arm64).
+  Corrida de referencia: `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52207367533`.
+- Los 18 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
+  `R.anim`, `R.layout`, `R.color`) están declarados.
+
+### Fallos previos a la compilación que aparecieron al armar el CI
+
+El proyecto nunca había pasado por `javac`, así que la primera compilación real reveló errores que no
+tenían nada que ver con las animaciones y que también se corrigieron:
+
+| Archivo | Problema |
+| --- | --- |
+| `dex_window_frame.xml` | `android:clipToOutline` sólo existe desde API 31 → se aplica con `setClipToOutline(true)` |
+| `res/anim/*.xml` | `fromAlpha="0f"`: el sufijo `f` es de Java, no de recursos |
+| `DesktopActivity` | `setTextAllCaps(false)` no existe en API 29 → `setAllCaps(false)` (como ya hacía `SettingsActivity`) |
+| `DesktopActivity` | dos literales `0x332FFFFFF` con 9 dígitos hex ("integer number too large") |
+| `DesktopActivity` | `rootLayout` era `View` y `Wallpaper()` pide `ViewGroup` |
+| `DexAccessibilityService` | `performBack()` / `performHome()` los llamaba el asistente y no estaban declarados |
+| `LiquidGlassStyle` | `GradientDrawable.setStroke(float,int)` no existe en API 29 → cast a `int` |
+| `DexSpring` | `ValueAnimator.getDurationScale()` es API oculta → se lee `Settings.Global.ANIMATOR_DURATION_SCALE` |
+
+### Pendiente de tu lado
+
+Probar en el teléfono. Lo primero que conviene mirar: el arranque, la apertura del cajón, el panel
+rápido, y el arrastre/maximizado de ventanas (ahí es donde se nota el cambio de duraciones fijas a
+resortes).

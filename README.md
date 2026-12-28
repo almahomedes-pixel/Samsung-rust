@@ -10,6 +10,7 @@ Android 10 / API 29) que imita el DeX del **Galaxy S25 Ultra** (One UI 7).
 | `DeXRust/` | Proyecto Android completo (fuente de trabajo), versión **0.26.0-s25-ultra-dex**. |
 | `DeXRust-liquid-glass-popup-y-android12.zip` | Subida original (0.25, liquid glass). |
 | `DeXRust-0.26-S25Ultra-Animaciones.zip` | Paquete actualizado: motor de resortes + estética DeX del S25 Ultra. |
+| `.github/workflows/android.yml` | Actions que compila el `.so` de Rust y arma el APK; el artefacto se llama `DeXRust-debug-apk`. |
 
 Dentro del proyecto:
 
