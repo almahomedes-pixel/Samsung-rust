@@ -172,10 +172,10 @@ el **servicio de accesibilidad** (Ajustes del sistema → Accesibilidad → DeXR
 
 ## 6. Verificación## 6. Verificación
 
-- **El APK se compila**: la corrida verde de referencia del cristal esmerilado es
-  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52214124098` (396 763 bytes); tras
-  retirar la pantalla externa y pasar todo a la pantalla del teléfono, la corrida verde se anota aquí
-  mismo al terminar.
+- **El APK se compila**: corrida verde `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52216525866`
+  → artefacto `DeXRust-debug-apk` (**395 790 bytes**, arm64). Inmediatamente anteriores, ambas verdes:
+  `52215895711` (todo en la pantalla del teléfono, 396 KB) y `52214124098` (con la pantalla externa ya
+  retirada del producto: cristal en ventanas + barra + monitor).
 - Los 19 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
   `R.anim`, `R.layout`, `R.color`) están declarados.
 - Para leer un fallo desde fuera: el log crudo vive en un host que no responde, pero las anotaciones
