@@ -120,6 +120,16 @@ tenían nada que ver con las animaciones y que también se corrigieron:
 | `LiquidGlassStyle` | `GradientDrawable.setStroke(float,int)` no existe en API 29 → cast a `int` |
 | `DexSpring` | `ValueAnimator.getDurationScale()` es API oculta → se lee `Settings.Global.ANIMATOR_DURATION_SCALE` |
 
+### Escenario negro tras la intro (corregido en la corrida 52208576663)
+
+Android engancha la jerarquía de vistas a la ventana **después** de `onCreate`. El motor
+eliminaba cualquier resorte cuya vista todavía no estaba enganchada, y como la intro del
+escritorio arranca al final de `onCreate`, el resorte que devolvía la raíz a `alpha = 1` se
+descartaba en el primer cuadro: se veía la animación del logo y luego pantalla negra (lo mismo
+dejaba vacío el cajón de apps). Ahora esos resortes se congelan hasta que la vista se engancha,
+con un tope de ~2,5 s, y `bootSafetyNet` devuelve a estado visible cualquier capa que haya
+quedado a media opacidad 1,4 s después del arranque.
+
 ### Pendiente de tu lado
 
 Probar en el teléfono. Lo primero que conviene mirar: el arranque, la apertura del cajón, el panel
