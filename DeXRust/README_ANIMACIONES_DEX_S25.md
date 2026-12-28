@@ -166,11 +166,11 @@ coordenadas de la pantalla del teléfono, así que allí las superficies se resu
 
 ## 6. Verificación
 
-- **El APK se compila, incluido el cristal esmerilado**: corrida verde
-  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52211932250`, artefacto
-  `DeXRust-debug-apk` (392 033 bytes, arm64). Antes de ésa, la referencia sin `DexBlur` era
-  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52207367533` (379 KB).
-- Los 19 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
+- **El APK se compila con las tres pistas**: corrida verde
+  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52214124098`, artefacto
+  `DeXRust-debug-apk` (396 763 bytes, arm64). Referencias anteriores: `52211932250` cristal esmerilado
+  en paneles (392 033 bytes), `52207367533` sin `DexBlur` (379 KB).
+- Los 21 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
   `R.anim`, `R.layout`, `R.color`) están declarados.
 - Para leer un fallo desde fuera: el log crudo vive en un host que no responde, pero las anotaciones
   sí se pueden pedir → `gh api repos/:owner/:repo/commits/<sha>/check-runs` para el id del check-run y
