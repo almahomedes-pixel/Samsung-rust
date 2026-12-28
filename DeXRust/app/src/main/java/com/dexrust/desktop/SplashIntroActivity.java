@@ -25,8 +25,16 @@ public class SplashIntroActivity extends Activity {
     private boolean launched = false;
     private IntroView introView;
 
+    /** Seña visible de la compilación: sin esto no hay forma de saber si el APK instalado es el nuevo. */
+    private static String introTag = "Escritorio Samsung DeX";
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            introTag = "Escritorio Samsung DeX · " + getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
         // La intro sale en la orientación que el usuario eligió para el escritorio del teléfono.
         setRequestedOrientation(getSharedPreferences("dex_wall", MODE_PRIVATE)
                 .getBoolean(SettingsActivity.KEY_PORTRAIT, false)
@@ -194,7 +202,7 @@ public class SplashIntroActivity extends Activity {
                 paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
                 paint.setTextSize(Math.max(11f, textPx * 0.24f));
                 paint.setColor(argb((int) (180 * sub), 0xFF8FA9C8));
-                canvas.drawText("Escritorio Samsung DeX", cx, baseline + textPx * 0.62f, paint);
+                canvas.drawText(introTag, cx, baseline + textPx * 0.62f, paint);
             }
             if (!fading) {
                 // Barra de progreso fina estilo One UI, cerca de la barra de tareas.
