@@ -1799,10 +1799,11 @@ public class DesktopActivity extends Activity {
     /** Fondo de vidrio (o panel opaco si el cristal está apagado) + elevación y recorte. */
     private void glassPanel(View v, int opacity, float radiusDp, float dim, float elevationDp, boolean enabled) {
         if (v == null) return;
+        float densityPx = getResources().getDisplayMetrics().density;
         v.setBackground(enabled
                 ? DexBlur.glass(v, opacity, radiusDp, dim)
-                : LiquidGlassStyle.panel(opacity, false, getResources().getDisplayMetrics().density));
-        v.setElevation(dp(elevationDp));
+                : LiquidGlassStyle.panel(opacity, false, densityPx));
+        v.setElevation(elevationDp * densityPx);
         v.setClipToOutline(true);
         v.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
     }
