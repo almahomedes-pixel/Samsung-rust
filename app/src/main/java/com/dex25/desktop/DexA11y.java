@@ -22,9 +22,10 @@ public class DexA11y extends AccessibilityService {
 
     @Override public void onInterrupt() { }
 
-    @Override public boolean onDestroy() {
+    /** onDestroy() viene de Service y devuelve void, no boolean. */
+    @Override public void onDestroy() {
         service = null;
-        return super.onDestroy();
+        super.onDestroy();
     }
 
     static boolean enabled() { return service != null; }
