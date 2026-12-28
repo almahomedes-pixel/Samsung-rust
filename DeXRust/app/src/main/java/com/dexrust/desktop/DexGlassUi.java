@@ -14,7 +14,7 @@ import android.widget.*;
 final class DexGlassUi {
     static final int ACCENT = 0xFF4D8DFF;          // azul One UI 7
     static final int ACCENT_DEEP = 0xFF1F5FE0;
-    static final int SURFACE = 0xE6191F2A;         // panel de grafito azulado
+    static final int SURFACE = 0xB0191F2A;         // panel de grafito azulado
     static final int HAIRLINE = 0x33BFD4F0;
 
     static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
@@ -29,7 +29,7 @@ final class DexGlassUi {
     /** Fondo de panel esmerilado oscuro con reflejo superior, como el DeX del S25 Ultra. */
     static GradientDrawable panel(Context c, int radius) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF01D2534, SURFACE, 0xDC0F141D});
+                new int[]{0xC41D2534, SURFACE, 0xB00F141D});
         g.setCornerRadius(dp(c, radius));
         g.setStroke(dp(c, 1), HAIRLINE);
         return g;
@@ -37,7 +37,7 @@ final class DexGlassUi {
 
     static GradientDrawable glass(Context c, int radius) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0x3A9FC8FF, 0x1E273A55, 0x2A141C2A});
+                new int[]{0x40A9CCF5, 0x24304A6E, 0x3316202F});
         g.setCornerRadius(dp(c, radius));
         g.setStroke(dp(c, 1), 0x2AD8E8FF);
         return g;

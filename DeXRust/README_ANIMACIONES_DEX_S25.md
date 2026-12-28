@@ -86,15 +86,42 @@ rápido que apertura.
 - **Cajón anclado a la barra** con encabezado, buscador en píldora con lupa y placas redondeadas bajo
   los iconos; panel de **notificaciones añadido** (el código ya lo referenciaba pero faltaba en el XML,
   por lo que tocar la campana reventaba la app).
-- **Velo de profundidad** (`dex_scrim`) detrás de los paneles, como el desenfoque del escritorio.
-- Todas las superficies esmeriladas (`LiquidGlassStyle`, `DexGlassUi`) pasaron de cristal blanco a
-  cristal oscuro con reflejo superior; siguen respetando los porcentajes de opacidad de Ajustes.
+- **Cristal esmerilado de verdad** (`DexBlur`): cada panel muestra el escritorio **desenfocado que hay
+  detrás**, no un rectángulo pintado. Ver §5. El velo negro `dex_scrim` se eliminó; en el DeX del S25
+  Ultra los paneles no oscurecen el escritorio, lo difuminan.
+- Las superficies esmeriladas (`GlassDrawable`, `LiquidGlassStyle`, `DexGlassUi`) pasaron de cristal
+  blanco a cristal oscuro con reflejo superior y pelo de luz más intenso arriba que abajo.
 
-## 5. Límite técnico
+## 5. Cristal esmerilado (`DexBlur`) sin `RenderEffect`
 
-Android 10 no tiene `RenderEffect`, así que el "vidrio" se simula con capas ARGB, degradados, bordes
-y elevación; no hay desenfoque real del contenido de detrás. El resto del movimiento sí es equivalente:
-los resortes son cálculo propio, no dependen de la versión del sistema.
+Android 10 no tiene `RenderEffect` (llega en Android 12), así que **no se puede** pedir al sistema que
+desenfoque lo que hay detrás del panel. Se hace como se hacía antes de que existiera esa API:
+
+1. Se fotografía el escritorio (`rootLayout.draw()`) muy reducido y con filtrado bilineal en dos etapas
+   —primero a 1/6, luego a 1/3 de eso—. Un bilineal repetido es una aproximación barata de una gaussiana,
+   y sobre una matriz de ~80×45 píxeles el coste es insignificante.
+2. `GlassDrawable`, el fondo de cada panel, toma de ese mapa **el recorte que le corresponde**
+   (`getLocationInWindow` + bounds del drawable), lo estira —el propio desenfoque hace de máscara— y le
+   añade tinte según tu porcentaje de opacidad, velo si el panel va oscuro, reflejo cenital y pelo de luz.
+3. El relleno se recorta con `clipPath` en el dibujo y con `ViewOutlineProvider` sobre el contenido, así
+   que **lo que hay dentro del panel también sale con esquinas redondeadas** y no se desborda.
+
+Cuándo se refresca la foto: al abrir un panel desde un escritorio despejado, al cerrar o minimizar una
+ventana, al volver de Ajustes y al cambiar el fondo. **No** se refresca en cada cuadro de animación: en un
+móvil de 2018 eso costaría fotogramas, y el panel no se mueve lo bastante como para notarse.
+
+Dos detalles que hacen que esto se vea bien:
+
+- Durante la captura los paneles se ponen `INVISIBLE`. Sin eso, cada refresco fotografiaría su propio
+  vidrio y los paneles se irían oscureciendo hasta volver a ser losas negras.
+- `opacity%` se traduce a un alfa de tinte entre `0x5A` (casi transparente, como el DeX real) y `0xD8`.
+  Antes `applyLiquidGlass()` sobrescribía el fondo con `DexGlassUi.panel(...)` y **los seis controles de
+  opacidad de Ajustes no afectaban a nada**; ahora sí.
+
+Aun así hay que decir lo que **no** es: no hay refracción de borde ni disperso (eso es `RenderEffect` +
+Android 12), y el desenfoque no sigue al contenido en tiempo real mientras arrastras una ventana detrás
+de un panel abierto. El resto del movimiento sí es equivalente al del S25 Ultra: los resortes son cálculo
+propio y no dependen de la versión del sistema.
 
 ## 6. Verificación
 
@@ -129,6 +156,18 @@ descartaba en el primer cuadro: se veía la animación del logo y luego pantalla
 dejaba vacío el cajón de apps). Ahora esos resortes se congelan hasta que la vista se engancha,
 con un tope de ~2,5 s, y `bootSafetyNet` devuelve a estado visible cualquier capa que haya
 quedado a media opacidad 1,4 s después del arranque.
+
+### Esta pasada: del rectángulo negro al vidrio
+
+- Nuevo `DexBlur.java` (captura + desenfoque + `GlassDrawable` con recorte, tinte, reflejo y esquinas).
+- Fuera `res/drawable/dex_scrim.xml` y la vista `@+id/dex_scrim`: el propio cristal es el aviso visual de
+  que un panel está abierto. `setScrim()` se queda vacío a propósito.
+- Las seis superficies (cajón, ajustes rápidos, notificaciones, reloj, menú contextual, recientes) y la
+  barra pasan por `glassPanel(...)`, que aplica `clipToOutline()` **desde Java** —en XML es API 31 y el
+  objetivo es API 29— con `ViewOutlineProvider.BACKGROUND`.
+- Cajón a 506 dp y hasta 6 columnas. Los respaldos translúcidos (`dx_panel`, `dex_panel_bg`, `dx_card`,
+  `dex_recents_scrim`, `DexGlassUi.SURFACE`) bajan de opacidad: si el cristal se apaga, el panel sigue
+  pareciendo vidrio y no losa.
 
 ### Pendiente de tu lado
 

@@ -14,11 +14,6 @@
     <LinearLayout android:id="@+id/dex_desktop_shortcuts" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_margin="16dp" android:orientation="vertical" android:clipChildren="false" android:clipToPadding="false" />
 
-    <!-- Velo de profundidad: se atenúa cuando se abre un panel (DexSpring alpha). -->
-    <View android:id="@+id/dex_scrim" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:layout_above="@+id/dex_taskbar" android:background="@drawable/dex_scrim" android:elevation="14dp"
-        android:clickable="true" android:focusable="true" android:visibility="gone" />
-
     <!-- Menú contextual DeX -->
     <LinearLayout android:id="@+id/dex_context_menu" android:layout_width="218dp" android:layout_height="wrap_content" android:layout_centerInParent="true" android:background="@drawable/dex_panel_bg" android:elevation="22dp" android:orientation="vertical" android:padding="10dp" android:visibility="gone">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingBottom="6dp" android:text="Escritorio DeX" android:textColor="@color/dex_text_secondary" android:textSize="11sp" android:textStyle="bold" />
@@ -31,7 +26,7 @@
     </LinearLayout>
 
     <!-- Vista de recientes -->
-    <ScrollView android:id="@+id/dex_recents_overlay" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_above="@+id/dex_taskbar" android:background="@drawable/dex_recents_scrim" android:elevation="18dp" android:fillViewport="true" android:visibility="gone">
+    <ScrollView android:id="@+id/dex_recents_overlay" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_above="@+id/dex_taskbar" android:background="@color/dex_scrim" android:elevation="18dp" android:fillViewport="true" android:visibility="gone">
         <LinearLayout android:id="@+id/dex_recents_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:padding="14dp" />
     </ScrollView>
 
@@ -101,7 +96,7 @@
 
     <!-- Cajón de aplicaciones: sube desde la barra, como el lanzador de DeX. -->
     <LinearLayout android:id="@+id/dex_app_drawer_modal"
-        android:layout_width="452dp" android:layout_height="326dp"
+        android:layout_width="506dp" android:layout_height="344dp"
         android:layout_above="@+id/dex_taskbar" android:layout_centerHorizontal="true" android:layout_marginBottom="12dp"
         android:orientation="vertical" android:padding="14dp" android:background="@drawable/dex_panel_bg"
         android:elevation="26dp" android:visibility="gone">

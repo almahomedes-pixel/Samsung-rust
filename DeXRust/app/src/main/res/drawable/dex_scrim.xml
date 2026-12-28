@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Velo que oscurece el escritorio cuando hay un panel abierto. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:type="radial" android:gradientRadius="760dp" android:centerX="0.5" android:centerY="0.62"
-        android:startColor="#42050A12" android:endColor="#A802050A" />
-</shape>

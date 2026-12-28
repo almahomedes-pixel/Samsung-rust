@@ -73,7 +73,6 @@ public class DesktopActivity extends Activity {
     private static final String[] IME_LANGS = {"ES", "EN", "PT"};
 
     private android.widget.RelativeLayout rootLayout;        // Wallpaper() exige ViewGroup
-    private View scrim;
     private FrameLayout desktopCanvas;
     private LinearLayout taskbarAppsContainer, shortcutsContainer, recentsList;
     private View appDrawerModal, quickSettingsTray, notificationTray, contextMenu, recentsOverlay;
@@ -479,8 +478,6 @@ public class DesktopActivity extends Activity {
 
         appDrawerModal.setClickable(true);
         applyLiquidGlass();
-        scrim = findViewById(R.id.dex_scrim);
-        if (scrim != null) scrim.setOnClickListener(v -> hideAllOverlays());
 
         // Navegación y bandejas DeX
         for (int id : new int[]{R.id.dex_btn_apps, R.id.dex_btn_back, R.id.dex_btn_home, R.id.dex_btn_recents,
@@ -557,6 +554,7 @@ public class DesktopActivity extends Activity {
         loadInstalledApps();
         setupAppSearch();
         wallpaper = new Wallpaper(this, rootLayout);
+        rootLayout.post(backdropJob);           // primera foto del escritorio, ya enganchado
         setupHomeShortcuts();
         syncToggles();
         syncSystemClipboardToDex();
@@ -617,18 +615,11 @@ public class DesktopActivity extends Activity {
         }
     };
 
-    /** Velo de profundidad bajo los paneles abiertos. */
-    private void setScrim(boolean on) {
-        if (scrim == null) return;
-        if (on) {
-            scrim.setVisibility(View.VISIBLE);
-            scrim.setClickable(true);
-            DexSpring.alpha(scrim, 1f, DexSpring.SETTLE_K, DexSpring.SETTLE_Z);
-        } else {
-            scrim.setClickable(false);
-            DexSpring.alpha(scrim, 0f, DexSpring.SNAP_K, DexSpring.SNAP_Z);
-        }
-    }
+    /**
+     * Antes se tapaba el escritorio con un velo negro; sin desenfoque real eso se leía como
+     * una pantalla muerta. Ahora el fondo desenfocado del propio panel hace el trabajo.
+     */
+    private void setScrim(boolean on) { /* intencionalmente vacío: DeX no oscurece el escritorio */ }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -796,7 +787,6 @@ public class DesktopActivity extends Activity {
             mediaCard = DexGlassUi.media(this);
             column.addView(mediaCard, column.indexOfChild(quickTilesGrid) + 1, new LinearLayout.LayoutParams(-1, -2));
         }
-        quickSettingsTray.setBackground(DexGlassUi.panel(this, 28));
         quickTilesGrid.setBackground(null);
         weatherCard.setBackground(DexGlassUi.glass(this, 22));
         DexGlassUi.slider((android.widget.SeekBar) findViewById(R.id.seek_brightness));
@@ -1071,6 +1061,7 @@ public class DesktopActivity extends Activity {
         int prev = wallpaperIdx;
         wallpaperIdx = (wallpaperIdx + 1) % WALLPAPERS.length;
         syncToggles();
+        rootLayout.post(backdropJob);
         // Fundido cruzado del fondo en lugar de cambio brusco.
         rootLayout.animate().cancel();
         if (prev != wallpaperIdx) {
@@ -1536,7 +1527,10 @@ public class DesktopActivity extends Activity {
 
     private void toggleExclusive(View target) {
         boolean willShow = !DexAnim.isOpen(target);
+        boolean somethingOpen = DexAnim.isOpen(appDrawerModal) || DexAnim.isOpen(quickSettingsTray)
+                || DexAnim.isOpen(notificationTray) || DexAnim.isOpen(recentsOverlay);
         hideAllOverlays();
+        if (willShow && !somethingOpen) refreshBackdrop();   // foto limpia, sin paneles
         if (willShow) {
             setScrim(target != null && target.getId() != R.id.dex_context_menu);
             DexAnim.show(target);
@@ -1552,8 +1546,8 @@ public class DesktopActivity extends Activity {
         installedApps.clear();
         installedApps.addAll(pm.queryIntentActivities(mainIntent, 0));
         installedApps.sort((a, b) -> a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
-        int drawerWidthDp = Math.max(280, Math.min(440, getResources().getConfiguration().screenWidthDp - 32));
-        appGrid.setColumnCount(Math.max(3, Math.min(5, (drawerWidthDp - 36) / 104)));
+        int drawerWidthDp = Math.max(300, Math.min(506, getResources().getConfiguration().screenWidthDp - 40));
+        appGrid.setColumnCount(Math.max(4, Math.min(6, (drawerWidthDp - 40) / 88)));
         renderAppGrid("");
         renderPinned();
     }
@@ -1767,21 +1761,28 @@ public class DesktopActivity extends Activity {
         }
     }
 
-    /** Aplica el tema Crystal Glass a los paneles flotantes; solo usa APIs disponibles en Android 10. */
+    /**
+     * Aplica el cristal a los paneles flotantes. Cada superficie toma el escritorio
+     * desenfocado que tiene detrás (DexBlur), que es lo que hace que DeX se lea como
+     * vidrio y no como un rectángulo negro.
+     */
     private void applyLiquidGlass() {
         android.content.SharedPreferences sp = getSharedPreferences(LiquidGlassStyle.PREFS, MODE_PRIVATE);
         boolean enabled = sp.getBoolean(LiquidGlassStyle.KEY_ENABLED, true);
-        int quick = sp.getInt(LiquidGlassStyle.KEY_QUICK, 42);
-        int recents = sp.getInt(LiquidGlassStyle.KEY_RECENTS, 34);
-        int clock = sp.getInt(LiquidGlassStyle.KEY_CLOCK, 38);
-        int apps = sp.getInt(LiquidGlassStyle.KEY_APPS, 36);
-        int notifications = sp.getInt(LiquidGlassStyle.KEY_NOTIFICATIONS, 38);
-        float density = getResources().getDisplayMetrics().density;
-        
-        LiquidGlassStyle.apply(appDrawerModal, apps, enabled, 18, density);
-        LiquidGlassStyle.apply(notificationTray, notifications, enabled, 18, density);
-        LiquidGlassStyle.apply(findViewById(R.id.dex_calendar), clock, enabled, 18, density);
-        
+        int quick = sp.getInt(LiquidGlassStyle.KEY_QUICK, 38);
+        int recents = sp.getInt(LiquidGlassStyle.KEY_RECENTS, 46);
+        int clock = sp.getInt(LiquidGlassStyle.KEY_CLOCK, 34);
+        int apps = sp.getInt(LiquidGlassStyle.KEY_APPS, 34);
+        int notifications = sp.getInt(LiquidGlassStyle.KEY_NOTIFICATIONS, 34);
+        int bar = sp.getInt(SettingsActivity.KEY_BAR, SettingsActivity.DEFAULT_BAR);
+
+        glassPanel(appDrawerModal, enabled ? apps : 96, 26, 0f, 26, enabled);
+        glassPanel(notificationTray, enabled ? notifications : 96, 26, 0f, 20, enabled);
+        glassPanel(quickSettingsTray, enabled ? quick : 96, 26, 0f, 20, enabled);
+        glassPanel(findViewById(R.id.dex_calendar), enabled ? clock : 96, 24, 0f, 20, enabled);
+        glassPanel(contextMenu, enabled ? 44 : 96, 22, 0f, 22, enabled);
+        glassPanel(recentsOverlay, enabled ? recents : 92, 0, 0.55f, 18, enabled);
+
         tintGlassContent(appDrawerModal);
         tintGlassContent(notificationTray);
         View clockText = findViewById(R.id.dex_tray_clock);
@@ -1791,15 +1792,57 @@ public class DesktopActivity extends Activity {
         }
         View taskbar = findViewById(R.id.dex_taskbar);
         if (taskbar != null) {
-            taskbar.setBackground(LiquidGlassStyle.panel(sp.getInt(SettingsActivity.KEY_BAR, SettingsActivity.DEFAULT_BAR), enabled, density));
-            taskbar.setElevation(dp(12));
+            glassPanel(taskbar, enabled ? bar : 100, 22, 0f, 14, enabled);
         }
+    }
+
+    /** Fondo de vidrio (o panel opaco si el cristal está apagado) + elevación y recorte. */
+    private void glassPanel(View v, int opacity, float radiusDp, float dim, float elevationDp, boolean enabled) {
+        if (v == null) return;
+        v.setBackground(enabled
+                ? DexBlur.glass(v, opacity, radiusDp, dim)
+                : LiquidGlassStyle.panel(opacity, false, getResources().getDisplayMetrics().density));
+        v.setElevation(dp(elevationDp));
+        v.setClipToOutline(true);
+        v.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+    }
+
+    /**
+     * Rehace la foto del escritorio usada como fondo de los cristales.
+     * Los propios paneles se ocultan durante la captura: si no, cada refresco metería en la
+     * foto su propio vidrio y los paneles se irían oscureciendo cuadro tras cuadro.
+     */
+    private void refreshBackdrop() {
+        if (rootLayout == null || rootLayout.getWidth() <= 0) return;
+        View[] quiet = {appDrawerModal, quickSettingsTray, notificationTray, contextMenu,
+                recentsOverlay, findViewById(R.id.dex_calendar), findViewById(R.id.dex_taskbar)};
+        int[] prev = new int[quiet.length];
+        for (int i = 0; i < quiet.length; i++) {
+            if (quiet[i] != null) {
+                prev[i] = quiet[i].getVisibility();
+                quiet[i].setVisibility(View.INVISIBLE);
+            }
+        }
+        DexBlur.capture(rootLayout);
+        for (int i = 0; i < quiet.length; i++) {
+            if (quiet[i] != null) quiet[i].setVisibility(prev[i]);
+        }
+        applyLiquidGlass();
+    }
+
+    private final Runnable backdropJob = this::refreshBackdrop;
+
+    /** Se agrupa con retardo: arrastrar una ventana no debe capturar en cada cuadro. */
+    private void refreshBackdropSoon() {
+        revertHandler.removeCallbacks(backdropJob);
+        revertHandler.postDelayed(backdropJob, 260L);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         wallpaper.apply();
+        rootLayout.post(backdropJob);
         DisplayHz.useHighest(this);
         applyLiquidGlass();
         int percent = getSharedPreferences("dex_wall", MODE_PRIVATE)
@@ -1848,8 +1891,10 @@ public class DesktopActivity extends Activity {
             RustBridge.nativeUpdateWindowBounds(id, (int) x, (int) y, w, h);
             return;
         }
-        DexSpring.bounds(win, x, y, w, h,
-                () -> RustBridge.nativeUpdateWindowBounds(id, (int) x, (int) y, w, h));
+        DexSpring.bounds(win, x, y, w, h, () -> {
+            RustBridge.nativeUpdateWindowBounds(id, (int) x, (int) y, w, h);
+            refreshBackdropSoon();
+        });
     }
 
     private void saveBounds(int id, View win) {
@@ -2187,6 +2232,7 @@ public class DesktopActivity extends Activity {
         }
         if (pill != null) removePill(pill);
         RustBridge.nativeCloseWindow(id);
+        refreshBackdropSoon();
     }
 
     private void closeFocusedWindow() {
@@ -2313,6 +2359,7 @@ public class DesktopActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        DexBlur.release();
         super.onDestroy();
         clockHandler.removeCallbacksAndMessages(null);
         revertHandler.removeCallbacks(syncBar);
