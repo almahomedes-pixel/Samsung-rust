@@ -8,17 +8,26 @@ DeX, y arrastraba dos defectos que explican por qué «no funcionaba nada». Ver
 - `minSdk 29` / `targetSdk 29` (Galaxy S9 con Android 10), `compileSdk 29`.
 - App: `applicationId com.dex25.desktop`, `versionCode 100`, `versionName 1.0-dex-s25`.
 
-## 1. Estructura copiada del DeX de One UI 7
+## 1. Estructura copiada de las capturas del DeX real (One UI 7)
 
-| Pieza | Cómo está |
+Referencia: la imagen oficial de Samsung para *Access apps in Samsung DeX*, las capturas de
+XDA (`samsung-dex-dual-windows`, `samsung-dex-open-windows`) y la de @iposdev del cajón. Con eso se
+corrigieron tres cosas que había tomado de mi propio launcher en vez del DeX: la barra era una
+pastilla flotante con márgenes, el orden empezaba en `[Apps][Buscar]` y el cajón era a pantalla
+completa. Las tres están mal en el DeX.
+
+| Pieza | Cómo está, según la captura |
 | --- | --- |
-| Barra | `[Apps][Buscar]` │ `[Recientes][Inicio][Atrás]` │ iconos de **apps abiertas** │ campana, captura, panel rápido, batería, reloj (hora sobre fecha), tira de «mostrar escritorio» |
-| Cajón | **pantalla completa** encima de la barra, rejilla arriba, **buscador abajo**, cabecera con contador, seña de versión y botón de salida |
-| Ventanas | `[icono → menú]` `[título]` `[fijar][minimizar][pantalla completa][cerrar]`. Ajustar a la izquierda/derecha vive en el **menú del icono**, no en el título |
-| Arrastre | resorte con inercia heredada al soltar; doble toque en el título = pantalla completa; asa de tamaño en la esquina inferior derecha |
-| Paneles | **separados** como One UI 7: deslizar hacia abajo desde la esquina superior **izquierda** abre notificaciones, desde la **derecha** el panel rápido |
-| Cristal | `Glass`: el escritorio se fotografía reducido con filtrado bilineal en dos etapas y cada superficie dibuja el recorte que le toca + tinte + reflejo cenital + pelo de luz |
-| Movimiento | `Spring`: muelles integrados por subpasos (1/240 s), interruptibles; si las animaciones del sistema están apagadas, se escriben los valores finales |
+| Barra | Pegada al borde inferior, ancho completo, opaca `#E60B0C0E` con un pelo de luz arriba. Sin esquinas redondeadas ni márgenes. |
+| Izquierda | `[≡ recientes][○ inicio][‹ atrás]` — iconos pelados sobre círculo, sin placas |
+| Centro | `[🔍 buscar][⊞ cajón]` + iconos de las apps abiertas; la tecla activa y la ventana enfocada llevan el anillo blanco |
+| Derecha | `[proyección][volumen][burbuja][señal][wifi][batería en pastilla][11:57 / Sun, 5/4][tira mostrar escritorio]` |
+| Cajón | **Tarjeta flotante clara** centrada (radio 18dp), rejilla de iconos pelados con el nombre debajo, campo **`Buscar` dentro de la tarjeta, abajo a la izquierda**, y la pastilla **`Captura de pantalla`** fuera de la tarjeta, abajo a la derecha |
+| Ventanas | Barra plana `#2B2C30` de 38dp **sin texto de título**: `[icono][⌄]` a la izquierda (la chevrola abre el menú: ajustar izquierda/derecha, pantalla completa, centrar, fijar, cerrar) y `[—][⤢][⛶][✕]` a la derecha, el cerrar dentro de un anillo. Radio de ventana 4dp, sin borde de color. Una línea azul marca la ventana fijada |
+| Pantalla completa | Ocupa el lienzo y **esconde la barra de título**, dejando una pastilla con `⛶` y `✕` para salir |
+| Paneles | Notificaciones ancladas arriba a la izquierda, panel rápido arriba a la derecha; deslizar hacia abajo desde cada esquina los abre. Tarjetas osplanas `#F21B1C20`, radio 14dp |
+| Cristal | Opcional y **apagado por defecto**: el DeX real no desenfoca detrás de la barra ni del título. Si se activa en Ajustes, `Glass` fotografía el escritorio reducido con filtrado bilineal y cada superficie dibuja su recorte + tinte + reflejo |
+| Movimiento | `Spring`: muelles integrados por subpasos (1/240 s), interruptibles y con inercia heredada; si las animaciones del sistema están apagadas se escriben los valores finales |
 
 ## 2. Qué es mentira si te lo venden como cierto
 
@@ -68,6 +77,6 @@ app/src/main/java/com/dex25/desktop/
   SettingsActivity.java    cristal, opacidad, abrir a pantalla completa, permisos
   DexNotifListener.java    notificaciones reales del sistema
   DexA11y.java             Atrás / Inicio / Recientes / captura sobre otras apps
-app/src/main/res/          31 dibujos (vector y shape), colors.xml, strings.xml, xml/dex_accessibility.xml
+app/src/main/res/          45 dibujos (vector y shape), colors.xml, strings.xml, xml/dex_accessibility.xml
 keystore/dex25.p12         firma estable para que el móvil actualice en vez de rechazar
 ```
