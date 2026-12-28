@@ -12,9 +12,10 @@ public class DexA11y extends AccessibilityService {
 
     private static DexA11y service;
 
-    @Override protected boolean onServiceConnected(int[] flags) {
+    /** onServiceConnected() no recibe argumentos: es void sin parámetros. */
+    @Override public void onServiceConnected() {
         service = this;
-        return super.onServiceConnected(flags);
+        super.onServiceConnected();
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
