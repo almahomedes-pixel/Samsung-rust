@@ -276,7 +276,7 @@ public class DesktopActivity extends Activity {
         LinearLayout composerRow = new LinearLayout(this); composerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         aiComposer = new EditText(this); aiComposer.setSingleLine(false); aiComposer.setMinLines(1); aiComposer.setMaxLines(3);
         aiComposer.setHint("Escribe un mensaje..."); aiComposer.setTextColor(0xFFFFFFFF); aiComposer.setHintTextColor(0xFFB5C0D3);
-        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable(); inputBg.setColor(0x332FFFFFF); inputBg.setCornerRadius(dp(18)); inputBg.setStroke(dp(1), 0x44FFFFFF); aiComposer.setBackground(inputBg);
+        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable(); inputBg.setColor(0x33FFFFFF); // 0x332FFFFFF tenía 9 dígitos hex: ni siquiera compilaba inputBg.setCornerRadius(dp(18)); inputBg.setStroke(dp(1), 0x44FFFFFF); aiComposer.setBackground(inputBg);
         composerRow.addView(aiComposer, new LinearLayout.LayoutParams(0, dp(48), 1));
         Button send = new Button(this); send.setText("Enviar"); send.setTextAllCaps(false); send.setOnClickListener(v -> sendAiMessage());
         composerRow.addView(send); panel.addView(composerRow);
@@ -291,7 +291,7 @@ public class DesktopActivity extends Activity {
         TextView bubble = new TextView(this); bubble.setText(text); bubble.setTextSize(13); bubble.setTextColor(0xFFF3F6FC);
         bubble.setPadding(dp(11), dp(9), dp(11), dp(9));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(user ? 0x553B82F6 : 0x332FFFFFF); bg.setCornerRadius(dp(15)); bubble.setBackground(bg);
+        bg.setColor(user ? 0x553B82F6 : 0x26FFFFFF); bg.setCornerRadius(dp(15)); bubble.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.topMargin = dp(7);
         lp.gravity = user ? android.view.Gravity.END : android.view.Gravity.START; aiMessages.addView(bubble, lp);
         // La respuesta entra inflándose desde su borde, como en One UI.
