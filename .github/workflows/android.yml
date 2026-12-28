@@ -99,20 +99,27 @@ jobs:
       # así que el fallo se copia aquí para poder diagnosticarlo.
       - name: Volcar el fallo en las anotaciones
         if: failure()
+        shell: bash {0}
         run: |
+          # `bash {0}` = sin -e: un grep sin coincidencias no puede abortar el paso (eso dejó
+          # la corrida 52210385164 sin ninguna anotación). Y si javac no dijo "error:", se
+          # vuelca igualmente el final del log: es lo único legible por API.
+          LOG=/tmp/gradle.log
           {
             echo '## Fallo de compilación'
             echo '```text'
-            grep -A4 -E "error:|ERROR:" /tmp/gradle.log | head -160
+            grep -B2 -A6 -E "error:|ERROR:|FAILURE:|What went wrong|Caused by|Execution failed" "$LOG" 2>/dev/null | head -120
+            echo '--- final del log ---'
+            tail -70 "$LOG" 2>/dev/null || echo '(no existe /tmp/gradle.log)'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # Una sola anotación multilínea con el detalle (symbol:/location:) de cada error:
-          # es lo único legible por API mientras el log crudo quede tras un host no accesible.
-          detail=$(grep -A4 -E "error:|ERROR:" /tmp/gradle.log | head -160 \
-            | sed 's/%/%25/g' | awk 'BEGIN{ORS=""} {printf "%s%%0A", $0}')
-          printf '::error::%s\n' "${detail:0:3800}"
-          grep -E "Execution failed for task|FAILURE: Build" /tmp/gradle.log | head -2 \
-            | while IFS= read -r line; do printf '::error::%s\n' "${line//%/%25}"; done
+          {
+            grep -B2 -A6 -E "error:|ERROR:|FAILURE:|What went wrong|Caused by|Execution failed" "$LOG" 2>/dev/null | head -120
+            echo '--- final del log ---'
+            tail -70 "$LOG" 2>/dev/null
+          } | tr -d '\r' > /tmp/detail.txt 2>/dev/null
+          detail=$(sed 's/%/%25/g;s/:/%3A/g' /tmp/detail.txt 2>/dev/null | awk 'BEGIN{ORS=""} {printf "%s%%0A", $0}')
+          printf '::error::%s\n' "${detail:0:3900}"
           exit 1
 
       - name: Mostrar el resultado
