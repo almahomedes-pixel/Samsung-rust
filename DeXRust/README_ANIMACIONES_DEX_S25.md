@@ -136,41 +136,47 @@ Android 12), y el desenfoque no sigue al contenido en tiempo real mientras arras
 de un panel abierto. El resto del movimiento sí es equivalente al del S25 Ultra: los resortes son cálculo
 propio y no dependen de la versión del sistema.
 
-## 5.b Pantalla externa por HDMI / USB-C (`DesktopPresentation`)
+## 5.b Todo en la pantalla del teléfono (fuera la ruta del monitor)
 
-Qué es honesto esperar: **una app de terceros no puede lanzar el DeX oficial**. Ese lo levanta un
-componente del sistema (`com.samsung.desktop…`) con permisos de plataforma, y no hay API pública en
-Android 10 para pedirlo desde fuera. Lo que sí se puede —y es literalmente el mecanismo que usa DeX por
-dentro para dibujar en el monitor— es `android.app.Presentation`:
+La versión anterior llevaba el escritorio a un monitor por HDMI/USB-C con `android.app.Presentation`.
+**Se retiró**: lo que se quiere es el sistema completo **en la pantalla del S9**. Borradas
+`DesktopPresentation` y `DexDisplays` y su cableado, sin dejar código muerto. Esto es lo que quedó en su
+lugar:
 
-- `DexDisplays.pickExternal()` busca las pantallas de la categoría `DISPLAY_CATEGORY_PRESENTATION` y se
-  queda con la de más píxeles (descarta la del propio teléfono).
-- `DesktopPresentation` pinta en ese monitor un escritorio suyo: nebulosa azul de fondo, reloj y fecha
-  grandes a la izquierda, etiqueta de sesión arriba a la derecha y una **barra inferior con las ventanas
-  abiertas**; tocar una tarjeta trae esa ventana al frente del escritorio del teléfono.
-- `DesktopActivity` se registra como `DisplayListener`: si conectas o desconectas el monitor mientras la
-  app está abierta, el escritorio aparece o desaparece solo. La lista de ventanas se refresca cada vez
-  que se rehace la foto del fondo (abrir, cerrar, arrastrar, volver de Ajustes).
-- Interruptor en **Ajustes → Pantalla externa (HDMI / USB-C)**, activado por defecto.
+- **`DesktopActivity` es `HOME`** en el manifest (`category.HOME` + `DEFAULT`, `launchMode="singleTask"`):
+  puede ser el launcher del móvil. Pulsa Inicio, elige DeXRust y «Siempre».
+- **Atrás no cierra el escritorio** (`onBackPressed`): primero cierra paneles, después minimiza la ventana
+  que esté delante, y con el escritorio despejado no hace nada. Un launcher que se cierra con Atrás deja
+  el móvil sin pantalla de inicio.
+- **Gestos de borde** (`dex_edge_top`, `dex_edge_right`, `attachEdgeSwipe`): deslizar hacia abajo desde el
+  borde superior abre las notificaciones; deslizar hacia la izquierda desde el borde derecho abre el panel
+  rápido (un toque en esa tira también). Son tiras de 20–24 dp con elevación 34 dp por encima de las
+  ventanas, así que no estorban al arrastrar. Arriba hace falta **arrastrar** de verdad (umbral de 26 dp),
+  como la barra de estado de Android, para no abrir notificaciones con un toque tonto.
+- **Orientación elegible**: Ajustes → *Pantalla del teléfono* → «Usar el escritorio en vertical». El
+  manifest arranca en horizontal y `applyPhoneOrientation()` la cambia con `setRequestedOrientation`; la
+  intro lee el mismo ajuste para no dar el salto de orientación.
+- **Paneles medidos contra la pantalla real** (`fitPanelsToScreen` + `resizePanel`): el cajón de 506 dp,
+  el panel rápido de 386 dp, notificaciones de 348 dp y el calendario de 320 dp estaban pensados para un
+  monitor —en vertical un S9 tiene unos 360 dp y se salían de la pantalla. Ahora se recortan al ancho útil
+  y las columnas del cajón se recalculan. Se re-mide al nacer, al volver a primer plano y en
+  `onConfigurationChanged`; por eso el `configChanges` del manifest incluye `orientation|screenSize`: girar
+  el móvil no debe recrear el escritorio.
+- **Batería visible en la barra**: `dex_tray_battery` estaba en `gone`; en un móvil que hace de escritorio
+  es lo primero que se mira.
 
-Los límites, para que no parezca más de lo que es:
+Lo que honestamente **no** puede hacer una app en Android 10, ni siquiera siendo el launcher: tapar la
+barrilla de navegación del sistema, contestar llamadas, o impedir que el usuario salga con Atrás largo.
+Para que los botones Atrás/Casilla/Recientes del escritorio manden sobre otras apps sigue haciendo falta
+el **servicio de accesibilidad** (Ajustes del sistema → Accesibilidad → DeXRust).
 
-| Lo que hopedabas | Lo que hay |
-| --- | --- |
-| Que el monitor muestre las apps de Android en ventanas | El monitor muestra las ventanas de DeXRust: una app no puede dibujar otras apps en otra pantalla |
-| Ratón y teclado del PC del monitor | Solo hay entrada en la pantalla donde se conectan; con Bluetooth funcionan en ambos |
-| El DeX oficial con su launcher y su modo | Una réplica del escritorio hecha por la app |
+## 6. Verificación## 6. Verificación
 
-Además el desenfoque de `DexBlur` **no** se usa en el monitor: su mapa de fondo está capturado en las
-coordenadas de la pantalla del teléfono, así que allí las superficies se resuelven con degradados.
-
-## 6. Verificación
-
-- **El APK se compila con las tres pistas**: corrida verde
-  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52214124098`, artefacto
-  `DeXRust-debug-apk` (396 763 bytes, arm64). Referencias anteriores: `52211932250` cristal esmerilado
-  en paneles (392 033 bytes), `52207367533` sin `DexBlur` (379 KB).
-- Los 21 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
+- **El APK se compila**: la corrida verde de referencia del cristal esmerilado es
+  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52214124098` (396 763 bytes); tras
+  retirar la pantalla externa y pasar todo a la pantalla del teléfono, la corrida verde se anota aquí
+  mismo al terminar.
+- Los 19 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
   `R.anim`, `R.layout`, `R.color`) están declarados.
 - Para leer un fallo desde fuera: el log crudo vive en un host que no responde, pero las anotaciones
   sí se pueden pedir → `gh api repos/:owner/:repo/commits/<sha>/check-runs` para el id del check-run y

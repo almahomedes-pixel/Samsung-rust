@@ -421,6 +421,7 @@ public class DesktopActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         DexSpring.init(this);                 // escala de animación elegida en Ajustes
+        applyPhoneOrientation();              // horizontal o vertical según Ajustes
         setContentView(R.layout.activity_desktop_dex);
 
         rootLayout = findViewById(R.id.dex_root);
@@ -560,7 +561,6 @@ public class DesktopActivity extends Activity {
         syncSystemClipboardToDex();
         startClockTicker();
         wireDesktopExtras();
-        startExternalDesktop();
         playBootIntro();
     }
 
@@ -1548,8 +1548,7 @@ public class DesktopActivity extends Activity {
         installedApps.clear();
         installedApps.addAll(pm.queryIntentActivities(mainIntent, 0));
         installedApps.sort((a, b) -> a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
-        int drawerWidthDp = Math.max(300, Math.min(506, getResources().getConfiguration().screenWidthDp - 40));
-        appGrid.setColumnCount(Math.max(4, Math.min(6, (drawerWidthDp - 40) / 88)));
+        fitPanelsToScreen();   // el ancho del cajón y sus columnas salen de la pantalla real
         TextView drawerCount = findViewById(R.id.dex_app_count);
         if (drawerCount != null) drawerCount.setText(installedApps.size() + " apps");
         renderAppGrid("");
@@ -1837,7 +1836,6 @@ public class DesktopActivity extends Activity {
             if (quiet[i] != null) quiet[i].setVisibility(prev[i]);
         }
         applyLiquidGlass();
-        pushWindowsToExternalDesktop();
     }
 
     private final Runnable backdropJob = this::refreshBackdrop;
@@ -1885,7 +1883,160 @@ public class DesktopActivity extends Activity {
         }
         View power = findViewById(R.id.dex_drawer_power);
         if (power != null) power.setOnClickListener(v -> leaveDesktop(power));
+
+        // Gestos de borde en la pantalla del teléfono: arriba = notificaciones, derecha = panel rápido.
+        attachEdgeSwipe(findViewById(R.id.dex_edge_top), true, () -> {
+            refreshNotifications();
+            toggleExclusive(notificationTray);
+        });
+        attachEdgeSwipe(findViewById(R.id.dex_edge_right), false, () -> {
+            readRealSystemState();
+            syncToggles();
+            toggleExclusive(quickSettingsTray);
+            styleQuickPanel();
+        });
+
+        // Y los paneles se miden contra la pantalla real del teléfono, no contra un monitor.
+        fitPanelsToScreen();
     }
+
+    /**
+     * Los paneles están medidos para un monitor; en la pantalla del teléfono hay que contrastarlos
+     * con lo que hay de verdad, o en vertical se salen de la pantalla. Se llama al nacer, al volver
+     * a primer plano y cuando cambia la orientación.
+     */
+    private void fitPanelsToScreen() {
+        android.content.res.Configuration cfg = getResources().getConfiguration();
+        int screenW = Math.max(240, cfg.screenWidthDp);
+        int screenH = Math.max(360, cfg.screenHeightDp);
+        int drawerW = Math.min(506, screenW - 32);
+        resizePanel(appDrawerModal, drawerW, Math.min(392, screenH - 150), 250, 250);
+        resizePanel(quickSettingsTray, Math.min(386, screenW - 24), Math.min(318, screenH - 150), 250, 250);
+        resizePanel(notificationTray, Math.min(348, screenW - 24), Math.min(268, screenH - 150), 230, 200);
+        resizePanel(findViewById(R.id.dex_calendar), Math.min(320, screenW - 24), Math.min(286, screenH - 170), 200, 200);
+        resizePanel(contextMenu, Math.min(218, screenW - 24), -1, 180, -1);
+        if (appGrid != null) {
+            appGrid.setColumnCount(Math.max(3, Math.min(6, (drawerW - 40) / 88)));
+            appGrid.requestLayout();
+        }
+    }
+
+    /** Cambia el tamaño de un panel sin tocar los demás parámetros de layout. */
+    private void resizePanel(View v, int widthDp, int heightDp, int minW, int minH) {
+        if (v == null || widthDp <= 0) return;
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp == null) return;
+        int w = dp(Math.max(minW, widthDp));
+        lp.width = w;
+        if (heightDp > 0) lp.height = dp(Math.max(minH, heightDp));
+        v.setLayoutParams(lp);
+    }
+
+    /** Cambiar de orientación en el móvil no debe recrear el escritorio: sólo re-medir los paneles. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        fitPanelsToScreen();
+        if (rootLayout != null) rootLayout.post(backdropJob);
+    }
+
+
+
+    /**
+     * El escritorio se usa en la pantalla del teléfono, así que la orientación es una elección del
+     * usuario: horizontal (el aspecto del DeX en monitor) o vertical (como se sostiene el móvil).
+     * El manifest arranca en horizontal y esto lo corrige en cuanto se conoce el ajuste.
+     */
+    private void applyPhoneOrientation() {
+        boolean portrait = getSharedPreferences(LiquidGlassStyle.PREFS, MODE_PRIVATE)
+                .getBoolean(SettingsActivity.KEY_PORTRAIT, false);
+        try {
+            setRequestedOrientation(portrait
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Si DeXRust es el inicio del teléfono, Atrás jamás puede cerrar el escritorio: primero cierra
+     * paneles, después minimiza la ventana que está delante, y con el escritorio despejado se queda
+     * donde está. Sin esto, un pulsación de Atrás devolvía al launcher de Android y "moría" la sesión.
+     */
+    @Override
+    public void onBackPressed() {
+        boolean panelOpen = DexAnim.isOpen(appDrawerModal) || DexAnim.isOpen(quickSettingsTray)
+                || DexAnim.isOpen(notificationTray) || DexAnim.isOpen(recentsOverlay)
+                || DexAnim.isOpen(contextMenu);
+        if (panelOpen) {
+            hideAllOverlays();
+            return;
+        }
+        View top = null;
+        int topId = -1;
+        float bestZ = -1f;
+        for (Map.Entry<Integer, View> e : activeWindowViews.entrySet()) {
+            View w = e.getValue();
+            if (w != null && w.getVisibility() == View.VISIBLE && w.getZ() > bestZ) {
+                bestZ = w.getZ();
+                top = w;
+                topId = e.getKey();
+            }
+        }
+        if (top != null && topId >= 0) {
+            hideToIcon(top, activeTaskbarPills.get(topId), null);
+            RustBridge.nativeSnapWindow(topId, 4);
+            refreshBackdropSoon();
+            return;
+        }
+        // Sin paneles y sin ventanas: el escritorio no se cierra con Atrás.
+    }
+
+    /**
+     * Deslizamiento desde un borde de la pantalla, igual que en un móvil: bajeando desde arriba
+     * aparecen las notificaciones y arrastrando desde el borde derecho, el panel rápido. El borde
+     * es una tira fina por encima de todo, así que no le roba gestos al escritorio.
+     */
+    private void attachEdgeSwipe(View edge, final boolean fromTop, final Runnable action) {
+        if (edge == null) return;
+        edge.setOnTouchListener(new View.OnTouchListener() {
+            float downX, downY;
+            boolean fired;
+
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = e.getRawX();
+                        downY = e.getRawY();
+                        fired = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!fired) {
+                            float dx = e.getRawX() - downX;
+                            float dy = e.getRawY() - downY;
+                            if (fromTop ? dy > dp(26) : dx < -dp(26)) {
+                                fired = true;
+                                action.run();
+                            }
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        // En el borde derecho un toque también abre; en el de arriba hace falta arrastrar,
+                        // como la barra de estado de Android, para no abrir notificaciones por accidente.
+                        if (!fired && !fromTop) action.run();
+                        fired = false;
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        fired = false;
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+    }
+
+
 
     /** Salir del escritorio: cierra paneles, minimiza las ventanas y devuelve al launcher. */
     private void leaveDesktop(View from) {
@@ -1899,85 +2050,6 @@ public class DesktopActivity extends Activity {
         try { moveTaskToBack(true); } catch (Exception ignored) { }
     }
 
-    // --------------------------------------------------------------- pantalla externa
-
-    private DesktopPresentation externalDesktop;
-    private android.hardware.display.DisplayManager displayManager;
-
-    /** Avisa cuando entra o sale un monitor por HDMI / USB-C. */
-    private final android.hardware.display.DisplayManager.DisplayListener externalListener =
-            new android.hardware.display.DisplayManager.DisplayListener() {
-                @Override public void onDisplayAdded(int displayId) { syncExternalDesktop(); }
-                @Override public void onDisplayRemoved(int displayId) { syncExternalDesktop(); }
-                @Override public void onDisplayChanged(int displayId) { }
-            };
-
-    private boolean externalDesktopWanted() {
-        return getSharedPreferences(LiquidGlassStyle.PREFS, MODE_PRIVATE)
-                .getBoolean(SettingsActivity.KEY_EXTERNAL, true);
-    }
-
-    private void startExternalDesktop() {
-        displayManager = (android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE);
-        if (displayManager == null) return;
-        try {
-            displayManager.registerDisplayListener(externalListener, revertHandler);
-        } catch (Exception ignored) {
-        }
-        syncExternalDesktop();
-    }
-
-    /** Muestra o retira el escritorio del monitor según el interruptor de Ajustes. */
-    private void syncExternalDesktop() {
-        android.view.Display target = DexDisplays.pickExternal(this);
-        if (target == null || !externalDesktopWanted()) {
-            closeExternalDesktop();
-            return;
-        }
-        if (externalDesktop != null && externalDesktop.getDisplay().getDisplayId() == target.getDisplayId()) {
-            pushWindowsToExternalDesktop();
-            return;
-        }
-        closeExternalDesktop();
-        try {
-            externalDesktop = new DesktopPresentation(this, target, this::onExternalWindowPicked);
-            externalDesktop.show();
-            pushWindowsToExternalDesktop();
-            Toast.makeText(this, "Escritorio en " + DexDisplays.describe(this, target),
-                    Toast.LENGTH_SHORT).show();
-        } catch (Exception x) {
-            externalDesktop = null;      // el monitor pudo irse entre la lista y el show()
-        }
-    }
-
-    private void closeExternalDesktop() {
-        if (externalDesktop == null) return;
-        try { externalDesktop.dismiss(); } catch (Exception ignored) { }
-        externalDesktop = null;
-    }
-
-    /** Pasa al monitor la lista de ventanas abiertas, en el orden de creación. */
-    private void pushWindowsToExternalDesktop() {
-        if (externalDesktop == null) return;
-        List<String> labels = new ArrayList<>();
-        List<Integer> ids = new ArrayList<>();
-        for (Map.Entry<Integer, String> e : windowTitles.entrySet()) {
-            View win = activeWindowViews.get(e.getKey());
-            if (win == null || win.getVisibility() == View.GONE) continue;
-            labels.add(e.getValue());
-            ids.add(e.getKey());
-        }
-        externalDesktop.setWindows(labels, ids);
-    }
-
-    /** Tocar una tarjeta del monitor trae esa ventana al frente del escritorio. */
-    private void onExternalWindowPicked(int windowId) {
-        View win = activeWindowViews.get(windowId);
-        if (win == null) return;
-        hideAllOverlays();
-        DexAnim.show(win);
-        focusWindow(windowId);
-    }
 
 
 
@@ -1988,7 +2060,9 @@ public class DesktopActivity extends Activity {
         rootLayout.post(backdropJob);
         DisplayHz.useHighest(this);
         applyLiquidGlass();
-        syncExternalDesktop();
+        applyPhoneOrientation();
+        fitPanelsToScreen();
+        updateBattery();
         int percent = getSharedPreferences("dex_wall", MODE_PRIVATE)
                 .getInt(SettingsActivity.KEY_BAR, SettingsActivity.DEFAULT_BAR);
         // The background is already styled; preserve the legacy taskbar opacity control.
@@ -2505,8 +2579,6 @@ public class DesktopActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (displayManager != null) displayManager.unregisterDisplayListener(externalListener);
-        closeExternalDesktop();
         DexBlur.release();
         super.onDestroy();
         clockHandler.removeCallbacksAndMessages(null);

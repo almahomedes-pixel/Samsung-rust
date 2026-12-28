@@ -153,7 +153,7 @@
         <TextView android:id="@+id/dex_tray_resolution" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="26dp" android:layout_marginEnd="6dp" android:background="#264D8DFF" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="Pantalla" android:textColor="@color/dex_text_primary" android:textSize="11sp" android:textStyle="bold" />
         <ImageView android:id="@+id/dex_tray_notifications" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_bell" />
         <ImageView android:id="@+id/dex_tray_quick_settings" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_settings" />
-        <TextView android:id="@+id/dex_tray_battery" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingEnd="6dp" android:textColor="@color/dex_text_secondary" android:textSize="11sp" />
+        <TextView android:id="@+id/dex_tray_battery" android:visibility="visible" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingEnd="6dp" android:textColor="@color/dex_text_secondary" android:textSize="11sp" />
         <!-- El reloj va junto a la batería: hora arriba y fecha abajo, como la bandeja del DeX. -->
         <TextView android:id="@+id/dex_tray_clock" android:layout_width="wrap_content" android:layout_height="40dp"
             android:gravity="center" android:paddingStart="8dp" android:paddingEnd="6dp" android:text=""
@@ -164,4 +164,14 @@
             android:layout_marginStart="7dp" android:background="@drawable/dex_show_desktop"
             android:contentDescription="Mostrar el escritorio" />
     </LinearLayout>
+    <!-- Tiras de borde para los gestos del teléfono: arriba = notificaciones,
+         derecha = panel rápido. Van por encima de todo y son finas, así que no
+         le roban toques al escritorio ni a las ventanas. -->
+    <View android:id="@+id/dex_edge_top" android:layout_width="match_parent" android:layout_height="24dp"
+        android:layout_alignParentTop="true" android:background="@drawable/dex_edge_top_hint"
+        android:clickable="true" android:elevation="34dp" android:focusable="true" />
+    <View android:id="@+id/dex_edge_right" android:layout_width="20dp" android:layout_height="match_parent"
+        android:layout_above="@+id/dex_taskbar" android:layout_alignParentEnd="true"
+        android:background="@drawable/dex_edge_right_hint" android:clickable="true"
+        android:elevation="34dp" android:focusable="true" />
 </RelativeLayout>

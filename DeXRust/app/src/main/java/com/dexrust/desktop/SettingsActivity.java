@@ -21,7 +21,7 @@ import android.widget.Toast;
 /** DeXRust settings, styled as Crystal Liquid Glass and compatible with API 29. */
 public class SettingsActivity extends Activity {
     static final String KEY_BAR = "bar_alpha";
-    static final String KEY_EXTERNAL = "external_desktop";
+    static final String KEY_PORTRAIT = "desktop_portrait";
     static final int DEFAULT_BAR = 50;
     private static final int PHOTO = 1, VIDEO = 2;
     private TextView wallpaperState;
@@ -65,17 +65,14 @@ public class SettingsActivity extends Activity {
         glass.addView(text("Menor porcentaje = más transparente. Los cambios se aplican al volver al escritorio.", 11, 0xFF9AAAB6));
         enabled.setOnCheckedChangeListener((button, checked) -> prefs().edit().putBoolean(LiquidGlassStyle.KEY_ENABLED, checked).apply());
 
-        LinearLayout external = card("Pantalla externa (HDMI / USB-C)");
-        external.addView(text("Una app de terceros no puede lanzar el DeX oficial: eso es función del sistema. Lo que Android 10 sí permite, y es el mismo mecanismo que usa DeX por dentro, es pintar el escritorio de DeXRust en el monitor conectado con una Presentation: el teléfono queda libre para usar otras apps.", 12, 0xFFABB7C2));
-        Switch externalOn = new Switch(this); externalOn.setText("Mostrar el escritorio en la pantalla externa");
-        externalOn.setTextColor(0xFFE6EDF2); externalOn.setTextSize(14);
-        externalOn.setChecked(prefs().getBoolean(KEY_EXTERNAL, true));
-        external.addView(externalOn, matchWrap());
-        externalOn.setOnCheckedChangeListener((button, checked) -> prefs().edit().putBoolean(KEY_EXTERNAL, checked).apply());
-        int detected = DexDisplays.countExternal(this);
-        external.addView(text(detected == 0
-                ? "Ahora mismo no hay ningún monitor detectado. Conéctalo por HDMI o USB-C y vuelve a entrar aquí."
-                : detected + " pantalla(s) de presentación detectada(s).", 11, 0xFF9AAAB6));
+        LinearLayout phone = card("Pantalla del teléfono");
+        phone.addView(text("El escritorio entero vive en la pantalla del móvil: es el inicio del sistema, no una app en un monitor. Si DeXRust aún no es tu launcher, pulsa Inicio y elige «Siempre».", 12, 0xFFABB7C2));
+        Switch portrait = new Switch(this); portrait.setText("Usar el escritorio en vertical");
+        portrait.setTextColor(0xFFE6EDF2); portrait.setTextSize(14);
+        portrait.setChecked(prefs().getBoolean(KEY_PORTRAIT, false));
+        phone.addView(portrait, matchWrap());
+        portrait.setOnCheckedChangeListener((button, checked) -> prefs().edit().putBoolean(KEY_PORTRAIT, checked).apply());
+        phone.addView(text("Deslizando desde el borde superior de la pantalla abren las notificaciones; desde el borde derecho, el panel rápido. Atrás cierra paneles y ventanas antes de salir nunca del escritorio.", 11, 0xFF9AAAB6));
 
         LinearLayout windows = card("Sistema de ventanas emergentes");
         windows.addView(text("Elegí cómo abrir las aplicaciones desde el escritorio.", 12, 0xFFABB7C2));

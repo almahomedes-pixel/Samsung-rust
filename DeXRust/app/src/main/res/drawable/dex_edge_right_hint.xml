@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pista del borde derecho (panel rápido). angle=180 deja el color junto al borde. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="180" android:startColor="#1A000000" android:endColor="#00000000" />
+</shape>

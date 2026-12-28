@@ -27,6 +27,11 @@ public class SplashIntroActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        // La intro sale en la orientación que el usuario eligió para el escritorio del teléfono.
+        setRequestedOrientation(getSharedPreferences("dex_wall", MODE_PRIVATE)
+                .getBoolean(SettingsActivity.KEY_PORTRAIT, false)
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         getWindow().requestFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
