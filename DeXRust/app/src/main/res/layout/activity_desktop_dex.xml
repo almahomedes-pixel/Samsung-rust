@@ -96,13 +96,19 @@
 
     <!-- Cajón de aplicaciones: sube desde la barra, como el lanzador de DeX. -->
     <LinearLayout android:id="@+id/dex_app_drawer_modal"
-        android:layout_width="506dp" android:layout_height="344dp"
+        android:layout_width="506dp" android:layout_height="392dp"
         android:layout_above="@+id/dex_taskbar" android:layout_centerHorizontal="true" android:layout_marginBottom="12dp"
         android:orientation="vertical" android:padding="14dp" android:background="@drawable/dex_panel_bg"
         android:elevation="26dp" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingStart="4dp" android:text="Aplicaciones" android:textColor="@color/dex_text_primary" android:textSize="15sp" android:textStyle="bold" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingEnd="6dp" android:text="★ = favorito" android:textColor="@color/dex_text_secondary" android:textSize="10sp" />
+            <TextView android:id="@+id/dex_app_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingEnd="8dp" android:text="" android:textColor="@color/dex_text_secondary" android:textSize="10sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingEnd="6dp"
+                android:text="★ = favorito" android:textColor="@color/dex_text_secondary" android:textSize="10sp" />
+            <ImageButton android:id="@+id/dex_drawer_power" android:layout_width="34dp" android:layout_height="34dp"
+                android:background="@drawable/dex_nav_button" android:padding="7dp" android:src="@drawable/ic_dx_power"
+                android:contentDescription="Salir del escritorio" />
         </LinearLayout>
         <EditText android:id="@+id/dex_app_search"
             android:layout_width="match_parent" android:layout_height="42dp"
@@ -148,6 +154,14 @@
         <ImageView android:id="@+id/dex_tray_notifications" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_bell" />
         <ImageView android:id="@+id/dex_tray_quick_settings" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_settings" />
         <TextView android:id="@+id/dex_tray_battery" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingEnd="6dp" android:textColor="@color/dex_text_secondary" android:textSize="11sp" />
-        <TextView android:id="@+id/dex_tray_clock" android:layout_width="wrap_content" android:layout_height="40dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="6dp" android:text="" android:background="@drawable/dex_nav_button" android:textColor="@color/dex_text_primary" android:textSize="12sp" android:textStyle="bold" />
+        <!-- El reloj va junto a la batería: hora arriba y fecha abajo, como la bandeja del DeX. -->
+        <TextView android:id="@+id/dex_tray_clock" android:layout_width="wrap_content" android:layout_height="40dp"
+            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="6dp" android:text=""
+            android:background="@drawable/dex_nav_button" android:textColor="@color/dex_text_primary"
+            android:textSize="12sp" android:textStyle="bold" android:lineSpacingMultiplier="0.85" />
+        <!-- Tira del borde derecho: mostrar el escritorio (minimiza todo), gesto canónico del DeX. -->
+        <View android:id="@+id/dex_tray_show_desktop" android:layout_width="13dp" android:layout_height="36dp"
+            android:layout_marginStart="7dp" android:background="@drawable/dex_show_desktop"
+            android:contentDescription="Mostrar el escritorio" />
     </LinearLayout>
 </RelativeLayout>

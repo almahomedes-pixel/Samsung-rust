@@ -89,6 +89,12 @@ rápido que apertura.
 - **Cristal esmerilado de verdad** (`DexBlur`): cada panel muestra el escritorio **desenfocado que hay
   detrás**, no un rectángulo pintado. Ver §5. El velo negro `dex_scrim` se eliminó; en el DeX del S25
   Ultra los paneles no oscurecen el escritorio, lo difuminan.
+- **Tira de "mostrar el escritorio"** en el borde derecho de la barra (`dex_tray_show_desktop`): en el
+  DeX del S25 Ultra es el gesto canónico para minimizar todo. Aquí es un toque, con `DexAnim.pulse`.
+- **Bandeja reordenada** hacia el orden real: pastillas de apps → separador → batería y reloj (hora sobre
+  fecha, con `lineSpacingMultiplier` 0.85) → campana → ajustes rápidos → tira del borde.
+- **Cabecera del cajón** con el contador de aplicaciones instalado (`dex_app_count`) y botón de salida
+  (`dex_drawer_power`): oculta paneles, minimiza ventanas y devuelve al launcher con `moveTaskToBack`.
 - Las superficies esmeriladas (`GlassDrawable`, `LiquidGlassStyle`, `DexGlassUi`) pasaron de cristal
   blanco a cristal oscuro con reflejo superior y pelo de luz más intenso arriba que abajo.
 
@@ -118,10 +124,45 @@ Dos detalles que hacen que esto se vea bien:
   Antes `applyLiquidGlass()` sobrescribía el fondo con `DexGlassUi.panel(...)` y **los seis controles de
   opacidad de Ajustes no afectaban a nada**; ahora sí.
 
+El vidrio no se quedó en los paneles: `applyTitlebarGlass()` se lo aplica a la **barra de título de cada
+ventana** (`attachWindowHandlers` al nacer, `focusWindow` al cambiar de app activa y `applyLiquidGlass`
+cuando se mueve el interruptor). El marco sigue sólido porque el contenido tiene que leerse, igual que en
+el DeX real; la ventana inactiva sube el tinte y baja el alfa a 200. Al terminar de arrastrar una ventana
+se pide `refreshBackdropSoon()` para que los títulos que quedaron encima de la nueva posición vuelvan a
+ver el escritorio correcto.
+
 Aun así hay que decir lo que **no** es: no hay refracción de borde ni disperso (eso es `RenderEffect` +
 Android 12), y el desenfoque no sigue al contenido en tiempo real mientras arrastras una ventana detrás
 de un panel abierto. El resto del movimiento sí es equivalente al del S25 Ultra: los resortes son cálculo
 propio y no dependen de la versión del sistema.
+
+## 5.b Pantalla externa por HDMI / USB-C (`DesktopPresentation`)
+
+Qué es honesto esperar: **una app de terceros no puede lanzar el DeX oficial**. Ese lo levanta un
+componente del sistema (`com.samsung.desktop…`) con permisos de plataforma, y no hay API pública en
+Android 10 para pedirlo desde fuera. Lo que sí se puede —y es literalmente el mecanismo que usa DeX por
+dentro para dibujar en el monitor— es `android.app.Presentation`:
+
+- `DexDisplays.pickExternal()` busca las pantallas de la categoría `DISPLAY_CATEGORY_PRESENTATION` y se
+  queda con la de más píxeles (descarta la del propio teléfono).
+- `DesktopPresentation` pinta en ese monitor un escritorio suyo: nebulosa azul de fondo, reloj y fecha
+  grandes a la izquierda, etiqueta de sesión arriba a la derecha y una **barra inferior con las ventanas
+  abiertas**; tocar una tarjeta trae esa ventana al frente del escritorio del teléfono.
+- `DesktopActivity` se registra como `DisplayListener`: si conectas o desconectas el monitor mientras la
+  app está abierta, el escritorio aparece o desaparece solo. La lista de ventanas se refresca cada vez
+  que se rehace la foto del fondo (abrir, cerrar, arrastrar, volver de Ajustes).
+- Interruptor en **Ajustes → Pantalla externa (HDMI / USB-C)**, activado por defecto.
+
+Los límites, para que no parezca más de lo que es:
+
+| Lo que hopedabas | Lo que hay |
+| --- | --- |
+| Que el monitor muestre las apps de Android en ventanas | El monitor muestra las ventanas de DeXRust: una app no puede dibujar otras apps en otra pantalla |
+| Ratón y teclado del PC del monitor | Solo hay entrada en la pantalla donde se conectan; con Bluetooth funcionan en ambos |
+| El DeX oficial con su launcher y su modo | Una réplica del escritorio hecha por la app |
+
+Además el desenfoque de `DexBlur` **no** se usa en el monitor: su mapa de fondo está capturado en las
+coordenadas de la pantalla del teléfono, así que allí las superficies se resuelven con degradados.
 
 ## 6. Verificación
 

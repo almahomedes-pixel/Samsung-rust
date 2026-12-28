@@ -559,6 +559,8 @@ public class DesktopActivity extends Activity {
         syncToggles();
         syncSystemClipboardToDex();
         startClockTicker();
+        wireDesktopExtras();
+        startExternalDesktop();
         playBootIntro();
     }
 
@@ -1548,6 +1550,8 @@ public class DesktopActivity extends Activity {
         installedApps.sort((a, b) -> a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
         int drawerWidthDp = Math.max(300, Math.min(506, getResources().getConfiguration().screenWidthDp - 40));
         appGrid.setColumnCount(Math.max(4, Math.min(6, (drawerWidthDp - 40) / 88)));
+        TextView drawerCount = findViewById(R.id.dex_app_count);
+        if (drawerCount != null) drawerCount.setText(installedApps.size() + " apps");
         renderAppGrid("");
         renderPinned();
     }
@@ -1794,6 +1798,10 @@ public class DesktopActivity extends Activity {
         if (taskbar != null) {
             glassPanel(taskbar, enabled ? bar : 100, 22, 0f, 14, enabled);
         }
+        // Las ventanas abiertas antes de cambiar el ajuste también pasan a vidrio.
+        for (View win : activeWindowViews.values()) {
+            applyTitlebarGlass(win.findViewById(R.id.dex_win_titlebar), win.getZ() >= 10f);
+        }
     }
 
     /** Fondo de vidrio (o panel opaco si el cristal está apagado) + elevación y recorte. */
@@ -1829,6 +1837,7 @@ public class DesktopActivity extends Activity {
             if (quiet[i] != null) quiet[i].setVisibility(prev[i]);
         }
         applyLiquidGlass();
+        pushWindowsToExternalDesktop();
     }
 
     private final Runnable backdropJob = this::refreshBackdrop;
@@ -1839,6 +1848,139 @@ public class DesktopActivity extends Activity {
         revertHandler.postDelayed(backdropJob, 260L);
     }
 
+    // ---------------------------------------------------------------- vidrio en ventanas
+
+    /**
+     * Barra de título de vidrio: deja ver, desenfocado, el escritorio que hay debajo de la ventana.
+     * En el DeX del S25 Ultra el marco sigue sólido (el contenido tiene que leerse) y sólo la barra
+     * de título es translúcida; la ventana inactiva sube el tinte y baja el brillo.
+     */
+    private void applyTitlebarGlass(View titleBar, boolean focused) {
+        if (titleBar == null) return;
+        boolean glass = getSharedPreferences(LiquidGlassStyle.PREFS, MODE_PRIVATE)
+                .getBoolean(LiquidGlassStyle.KEY_ENABLED, true) && DexBlur.ready();
+        if (!glass) {
+            titleBar.setBackgroundResource(focused
+                    ? R.drawable.dex_win_titlebar_active : R.drawable.dex_win_titlebar_inactive);
+            return;
+        }
+        android.graphics.drawable.Drawable d =
+                DexBlur.glass(titleBar, focused ? 24 : 38, 0f, focused ? 0f : 0.22f);
+        d.setAlpha(focused ? 255 : 200);
+        titleBar.setBackground(d);
+    }
+
+    // ------------------------------------------------------------- extras de la barra
+
+    /** Tira del borde derecho (mostrar escritorio, como el DeX real) y botón de salida del cajón. */
+    private void wireDesktopExtras() {
+        View strip = findViewById(R.id.dex_tray_show_desktop);
+        if (strip != null) {
+            strip.setOnClickListener(v -> {
+                hideAllOverlays();
+                minimizeAllWindows();
+                DexAnim.pulse(strip);
+                refreshBackdropSoon();
+            });
+        }
+        View power = findViewById(R.id.dex_drawer_power);
+        if (power != null) power.setOnClickListener(v -> leaveDesktop(power));
+    }
+
+    /** Salir del escritorio: cierra paneles, minimiza las ventanas y devuelve al launcher. */
+    private void leaveDesktop(View from) {
+        if (from != null) DexAnim.pulse(from);
+        hideAllOverlays();
+        minimizeAllWindows();
+        revertHandler.postDelayed(this::moveTaskToBackQuietly, 280L);
+    }
+
+    private void moveTaskToBackQuietly() {
+        try { moveTaskToBack(true); } catch (Exception ignored) { }
+    }
+
+    // --------------------------------------------------------------- pantalla externa
+
+    private DesktopPresentation externalDesktop;
+    private android.hardware.display.DisplayManager displayManager;
+
+    /** Avisa cuando entra o sale un monitor por HDMI / USB-C. */
+    private final android.hardware.display.DisplayManager.DisplayListener externalListener =
+            new android.hardware.display.DisplayManager.DisplayListener() {
+                @Override public void onDisplayAdded(int displayId) { syncExternalDesktop(); }
+                @Override public void onDisplayRemoved(int displayId) { syncExternalDesktop(); }
+                @Override public void onDisplayChanged(int displayId) { }
+            };
+
+    private boolean externalDesktopWanted() {
+        return getSharedPreferences(LiquidGlassStyle.PREFS, MODE_PRIVATE)
+                .getBoolean(SettingsActivity.KEY_EXTERNAL, true);
+    }
+
+    private void startExternalDesktop() {
+        displayManager = (android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE);
+        if (displayManager == null) return;
+        try {
+            displayManager.registerDisplayListener(externalListener, revertHandler);
+        } catch (Exception ignored) {
+        }
+        syncExternalDesktop();
+    }
+
+    /** Muestra o retira el escritorio del monitor según el interruptor de Ajustes. */
+    private void syncExternalDesktop() {
+        android.view.Display target = DexDisplays.pickExternal(this);
+        if (target == null || !externalDesktopWanted()) {
+            closeExternalDesktop();
+            return;
+        }
+        if (externalDesktop != null && externalDesktop.getDisplay().getDisplayId() == target.getDisplayId()) {
+            pushWindowsToExternalDesktop();
+            return;
+        }
+        closeExternalDesktop();
+        try {
+            externalDesktop = new DesktopPresentation(this, target, this::onExternalWindowPicked);
+            externalDesktop.show();
+            pushWindowsToExternalDesktop();
+            Toast.makeText(this, "Escritorio en " + DexDisplays.describe(this, target),
+                    Toast.LENGTH_SHORT).show();
+        } catch (Exception x) {
+            externalDesktop = null;      // el monitor pudo irse entre la lista y el show()
+        }
+    }
+
+    private void closeExternalDesktop() {
+        if (externalDesktop == null) return;
+        try { externalDesktop.dismiss(); } catch (Exception ignored) { }
+        externalDesktop = null;
+    }
+
+    /** Pasa al monitor la lista de ventanas abiertas, en el orden de creación. */
+    private void pushWindowsToExternalDesktop() {
+        if (externalDesktop == null) return;
+        List<String> labels = new ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
+        for (Map.Entry<Integer, String> e : windowTitles.entrySet()) {
+            View win = activeWindowViews.get(e.getKey());
+            if (win == null || win.getVisibility() == View.GONE) continue;
+            labels.add(e.getValue());
+            ids.add(e.getKey());
+        }
+        externalDesktop.setWindows(labels, ids);
+    }
+
+    /** Tocar una tarjeta del monitor trae esa ventana al frente del escritorio. */
+    private void onExternalWindowPicked(int windowId) {
+        View win = activeWindowViews.get(windowId);
+        if (win == null) return;
+        hideAllOverlays();
+        DexAnim.show(win);
+        focusWindow(windowId);
+    }
+
+
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -1846,6 +1988,7 @@ public class DesktopActivity extends Activity {
         rootLayout.post(backdropJob);
         DisplayHz.useHighest(this);
         applyLiquidGlass();
+        syncExternalDesktop();
         int percent = getSharedPreferences("dex_wall", MODE_PRIVATE)
                 .getInt(SettingsActivity.KEY_BAR, SettingsActivity.DEFAULT_BAR);
         // The background is already styled; preserve the legacy taskbar opacity control.
@@ -2087,6 +2230,7 @@ public class DesktopActivity extends Activity {
         win.setOnClickListener(v -> focusWindow(winId));
 
         View titleBar = win.findViewById(R.id.dex_win_titlebar);
+        applyTitlebarGlass(titleBar, true);
         titleBar.setOnTouchListener(new View.OnTouchListener() {
             float offsetX, offsetY, downX, downY, lastX, lastY, vx, vy;
             long lastTap, lastMove;
@@ -2133,6 +2277,7 @@ public class DesktopActivity extends Activity {
                     case MotionEvent.ACTION_UP:
                         showSnapPreview(null);
                         lift(win, false);
+                        refreshBackdropSoon();   // el vidrio de los títulos va detrás de la ventana
                         if (Math.hypot(e.getRawX() - downX, e.getRawY() - downY) < 16) {
                             if (e.getEventTime() - lastTap < 300) toggleMaximize(winId, win);
                             lastTap = e.getEventTime();
@@ -2264,7 +2409,7 @@ public class DesktopActivity extends Activity {
             win.setZ(focused ? 12f : 4f);
             View titleBar = win.findViewById(R.id.dex_win_titlebar);
             if (titleBar != null) {
-                titleBar.setBackgroundResource(focused ? R.drawable.dex_win_titlebar_active : R.drawable.dex_win_titlebar_inactive);
+                applyTitlebarGlass(titleBar, focused);
                 if (wasFocused != focused) {
                     DexSpring.alpha(titleBar, focused ? 1f : 0.9f, DexSpring.SETTLE_K, DexSpring.SETTLE_Z);
                 }
@@ -2360,6 +2505,8 @@ public class DesktopActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (displayManager != null) displayManager.unregisterDisplayListener(externalListener);
+        closeExternalDesktop();
         DexBlur.release();
         super.onDestroy();
         clockHandler.removeCallbacksAndMessages(null);
