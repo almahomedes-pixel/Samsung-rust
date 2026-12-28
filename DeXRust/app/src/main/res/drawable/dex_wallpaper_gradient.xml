@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo del DeX del S25 Ultra: noche azulada con dos halos suaves. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:type="linear" android:angle="270"
+                android:startColor="#FF16223A" android:centerColor="#FF0D1526" android:endColor="#FF05080F" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="620dp" android:centerX="0.24" android:centerY="0.16"
+                android:startColor="#5A4D8DFF" android:centerColor="#1E2E64C8" android:endColor="#0005080F" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="520dp" android:centerX="0.86" android:centerY="0.92"
+                android:startColor="#4021C8FF" android:centerColor="#160F7FB8" android:endColor="#0005080F" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="linear" android:angle="90" android:startColor="#33000000" android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>

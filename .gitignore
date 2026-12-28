@@ -1,0 +1,16 @@
+# Entorno de trabajo
+.venv*/
+__pycache__/
+.DS_Store
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.cxx/
+
+# Núcleo Rust
+dexrust-core/target/
+app/src/main/jniLibs/*.so
