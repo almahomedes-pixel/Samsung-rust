@@ -173,10 +173,15 @@ el **servicio de accesibilidad** (Ajustes del sistema → Accesibilidad → DeXR
 
 ## 6. Verificación## 6. Verificación
 
-- **El APK se compila**: corrida verde `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52216525866`
-  → artefacto `DeXRust-debug-apk` (**395 790 bytes**, arm64). Inmediatamente anteriores, ambas verdes:
-  `52215895711` (todo en la pantalla del teléfono, 396 KB) y `52214124098` (con la pantalla externa ya
-  retirada del producto: cristal en ventanas + barra + monitor).
+- **El APK se compila**: 0.27 verde en `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52218831770`
+  → artefacto `DeXRust-debug-apk` (**397 072 bytes**, arm64). La del cambio de estructura: `52218374322`.
+  Referencias anteriores: `52216525866` (395 790), `52215895711`, `52214124098`.
+- **Cómo comprobar que lo que ves es esta compilación**: la intro dice
+  `Escritorio Samsung DeX · 0.27.0-dex-s25-ultra` y la cabecera del cajón muestra `DeX · 0.27.0-…`.
+  Desde el ordenador: `adb shell dumpsys package com.dexrust.desktop | grep versionName`.
+- **Un solo icono de lanzador**: antes `SettingsActivity` también declaraba `category.LAUNCHER`, así que
+  en el cajón había dos DeXRust y según cuál abrieras veías otra interfaz (motivo clásico de «sigo viendo
+  lo de antes»). Ahora Ajustes se abre desde el propio escritorio.
 - Los 19 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
   `R.anim`, `R.layout`, `R.color`) están declarados.
 - Para leer un fallo desde fuera: el log crudo vive en un host que no responde, pero las anotaciones
