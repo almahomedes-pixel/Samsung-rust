@@ -1,6 +1,5 @@
 package com.dexrust.desktop;
 
-import android.animation.ValueAnimator;
 import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,12 +32,29 @@ final class DexSpring {
     private static final ArrayList<Spring> LIVE = new ArrayList<>();
     private static boolean ticking;
     private static long lastFrame;
+    private static float animScale = -1f;
 
     private DexSpring() {}
 
+    /**
+     * Lee la escala de animación del sistema (Ajustes -> Animaciones). ValueAnimator
+     * .getDurationScale() es API oculta, así que se toma el valor público de Settings.Global.
+     * Hay que llamarlo una vez al crear la actividad; sin eso se asume animación normal.
+     */
+    static void init(android.content.Context c) {
+        if (c == null) return;
+        try {
+            animScale = android.provider.Settings.Global.getFloat(
+                    c.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        } catch (Exception ignored) {
+            animScale = 1f;
+        }
+    }
+
     /** True si el usuario no desactivó las animaciones en Ajustes de Android. */
     static boolean motionAllowed() {
-        return ValueAnimator.getDurationScale() > 0f;
+        if (animScale < 0f) animScale = 1f;
+        return animScale > 0.01f;
     }
 
     // ---------------------------------------------------------------------------------- API

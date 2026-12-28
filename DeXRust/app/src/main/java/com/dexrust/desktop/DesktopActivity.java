@@ -421,6 +421,7 @@ public class DesktopActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        DexSpring.init(this);                 // escala de animación elegida en Ajustes
         setContentView(R.layout.activity_desktop_dex);
 
         rootLayout = findViewById(R.id.dex_root);

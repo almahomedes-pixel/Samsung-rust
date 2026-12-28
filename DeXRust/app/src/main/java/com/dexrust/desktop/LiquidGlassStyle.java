@@ -31,7 +31,7 @@ public final class LiquidGlassStyle {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{argb(top, TOP), argb(bottom, BOTTOM)});
         d.setCornerRadius(24f * density);
-        d.setStroke(Math.max(1f, density), enabled ? 0x30CFE2FF : 0x18FFFFFF);
+        d.setStroke((int) Math.max(1f, density), enabled ? 0x30CFE2FF : 0x18FFFFFF);
         return d;
     }
 
@@ -41,7 +41,7 @@ public final class LiquidGlassStyle {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{argb(a, 0xFFFFFFFF), argb(Math.max(8, a - 10), Color.WHITE)});
         d.setCornerRadius(18f * density);
-        d.setStroke(Math.max(1f, density), 0x24DCEBFF);
+        d.setStroke((int) Math.max(1f, density), 0x24DCEBFF);
         return d;
     }
 
