@@ -15,10 +15,18 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Ventana del escritorio, con la estructura del DeX de One UI 7: icono de la app a la izquierda —de ahí
- * sale el menú Ajustar a la izquierda / derecha / pantalla completa, no son botones sueltos en el
- * título— y a la derecha fijar, minimizar, pantalla completa y cerrar. El marco es sólido y sólo la
- * barra de título es de vidrio, igual que en el original.
+ * Ventana del escritorio DeX, calcada de las capturas reales (One UI 7):
+ *
+ * [icono][⌄]                                        [—][⤢][⛶][✕]
+ *
+ * A la izquierda el icono de la app y, pegada, la chevrola que abre el menú (Ajustar a la
+ * izquierda/derecha, pantalla completa, centrar, fijar, cerrar). A la derecha los cuatro controles
+ * del original: minimizar, maximizar, pantalla completa y cerrar dentro de un anillo. No hay título
+ * escrito en la barra: el DeX real tampoco lo pone, la app se reconoce por el icono.
+ *
+ * La barra es plana y opaca (#2B2C30), la ventana casi cuadrada (radio 4dp): el DeX no usa esquinas
+ * de 16dp ni bordes de color. Pantalla completa oculta la barra de título y deja una pastilla con los
+ * dos controles necesarios para salir.
  */
 final class DexWindow extends FrameLayout {
 
@@ -38,13 +46,14 @@ final class DexWindow extends FrameLayout {
     final DexApps.App app;
     boolean maximized;
     boolean pinned;
+    boolean fullscreen;
     private float[] restore;
 
     private final Host host;
     private final LinearLayout titleBar;
+    private final LinearLayout cornerBar;
+    private final View pinLine;
     private final FrameLayout content;
-    private final TextView titleLabel;
-    private final ImageButton pinButton;
 
     DexWindow(Context c, Host host, int id, DexApps.App app) {
         super(c);
@@ -54,52 +63,56 @@ final class DexWindow extends FrameLayout {
         float d = host.dp(1f);
 
         setClickable(true);
-        setClipToOutline(true);
         setBackground(frame(d));
-        setLayoutParams(new FrameLayout.LayoutParams((int) host.dp(430), (int) host.dp(300)));
+        setClipToOutline(true);
+        setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        int winW = (int) Math.min(host.dp(430), Math.max(host.dp(240), host.canvasWidth() - host.dp(30)));
+        int winH = (int) Math.min(host.dp(300), Math.max(host.dp(220), host.canvasHeight() - host.dp(46)));
+        setLayoutParams(new FrameLayout.LayoutParams(winW, winH));
 
         LinearLayout stack = new LinearLayout(c);
         stack.setOrientation(LinearLayout.VERTICAL);
         addView(stack, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        // --- barra de título: icono + chevrola a la izquierda, cuatro controles a la derecha
         titleBar = new LinearLayout(c);
         titleBar.setOrientation(LinearLayout.HORIZONTAL);
         titleBar.setGravity(Gravity.CENTER_VERTICAL);
-        titleBar.setPadding((int) host.dp(8), 0, (int) host.dp(6), 0);
+        titleBar.setPadding((int) host.dp(6), 0, (int) host.dp(8), 0);
         stack.addView(titleBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, (int) host.dp(42)));
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) host.dp(38)));
 
         ImageButton icon = new ImageButton(c);
-        icon.setBackgroundResource(R.drawable.dex_hot);
+        icon.setBackgroundResource(R.drawable.dex_nav);
         icon.setImageDrawable(app.icon);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setPadding((int) host.dp(3), (int) host.dp(3), (int) host.dp(3), (int) host.dp(3));
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams((int) host.dp(26), (int) host.dp(26));
-        iconLp.rightMargin = (int) host.dp(7);
-        icon.setLayoutParams(iconLp);
-        icon.setContentDescription("Opciones de la ventana");
+        icon.setPadding((int) host.dp(2), (int) host.dp(2), (int) host.dp(2), (int) host.dp(2));
+        icon.setContentDescription("Opciones de la ventana de " + app.label);
         icon.setOnClickListener(v -> showWindowMenu());
-        titleBar.addView(icon);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
+                (int) host.dp(28), (int) host.dp(28));
+        iconLp.rightMargin = (int) host.dp(2);
+        titleBar.addView(icon, iconLp);
 
-        titleLabel = new TextView(c);
-        titleLabel.setText(app.label);
-        titleLabel.setTextColor(0xFFF2F6FC);
-        titleLabel.setTextSize(13f);
-        titleLabel.setMaxLines(1);
-        titleLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleLabel.setTypeface(null, Typeface.BOLD);
-        titleBar.addView(titleLabel, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        ImageButton chevron = button(R.drawable.ic_dex_chevron, 20, "Menú de la ventana",
+                v -> showWindowMenu());
+        titleBar.addView(chevron);
 
-        pinButton = button(R.drawable.ic_dex_pin, "Fijar delante de las demás", v -> togglePin());
-        titleBar.addView(pinButton);
-        titleBar.addView(button(R.drawable.ic_dex_min, "Minimizar", v -> host.onWindowMinimize(this)));
-        titleBar.addView(button(R.drawable.ic_dex_max, "Pantalla completa", v -> toggleMaximize()));
-        titleBar.addView(button(R.drawable.ic_dex_close, "Cerrar", v -> host.onWindowClose(this)));
+        TextView gap = new TextView(c);
+        titleBar.addView(gap, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        View hair = new View(c);
-        hair.setBackgroundColor(0x1ACFE2FF);
-        stack.addView(hair, new LinearLayout.LayoutParams(
+        titleBar.addView(button(R.drawable.ic_dex_min, 30, "Minimizar", v -> host.onWindowMinimize(this)));
+        titleBar.addView(button(R.drawable.ic_dex_max, 30, "Maximizar", v -> toggleMaximize()));
+        titleBar.addView(button(R.drawable.ic_dex_full, 30, "Pantalla completa",
+                v -> setFullscreen(!fullscreen)));
+        titleBar.addView(close(c));
+
+        pinLine = new View(c);
+        pinLine.setBackgroundColor(0xFF4D8DFF);
+        pinLine.setVisibility(GONE);
+        stack.addView(pinLine, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, (int) d)));
 
         content = new FrameLayout(c);
@@ -109,11 +122,29 @@ final class DexWindow extends FrameLayout {
         content.addView(buildPage(c), new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        // Pastilla que sustituye la barra cuando la ventana va a pantalla completa.
+        cornerBar = new LinearLayout(c);
+        cornerBar.setOrientation(LinearLayout.HORIZONTAL);
+        cornerBar.setGravity(Gravity.CENTER_VERTICAL);
+        cornerBar.setBackgroundResource(R.drawable.dex_panel_dark);
+        cornerBar.setPadding((int) host.dp(4), 0, (int) host.dp(4), 0);
+        cornerBar.setVisibility(GONE);
+        cornerBar.setElevation(host.dp(6));
+        FrameLayout.LayoutParams cornerLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, (int) host.dp(34), Gravity.TOP | Gravity.END);
+        cornerLp.topMargin = (int) host.dp(6);
+        cornerLp.rightMargin = (int) host.dp(6);
+        cornerBar.setLayoutParams(cornerLp);
+        cornerBar.addView(button(R.drawable.ic_dex_full, 26, "Salir de pantalla completa",
+                v -> setFullscreen(false)));
+        cornerBar.addView(button(R.drawable.ic_dex_close, 26, "Cerrar", v -> host.onWindowClose(this)));
+        addView(cornerBar);
+
         View handle = new View(c);
         handle.setBackground(handleGrip(d));
         handle.setOnTouchListener(new ResizeTouch());
         FrameLayout.LayoutParams handleLp = new FrameLayout.LayoutParams(
-                (int) host.dp(22), (int) host.dp(22), Gravity.BOTTOM | Gravity.END);
+                (int) host.dp(20), (int) host.dp(20), Gravity.BOTTOM | Gravity.END);
         addView(handle, handleLp);
 
         enableTitleDrag();
@@ -130,13 +161,12 @@ final class DexWindow extends FrameLayout {
 
         ImageView big = new ImageView(c);
         big.setImageDrawable(app.icon);
-        int size = (int) host.dp(62);
-        page.addView(big, new LinearLayout.LayoutParams(size, size));
+        page.addView(big, new LinearLayout.LayoutParams((int) host.dp(58), (int) host.dp(58)));
 
         TextView name = new TextView(c);
         name.setText(app.label);
-        name.setTextColor(0xFFEFF4FB);
-        name.setTextSize(17f);
+        name.setTextColor(0xFFF1F3F6);
+        name.setTextSize(16f);
         name.setTypeface(null, Typeface.BOLD);
         name.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
@@ -145,10 +175,10 @@ final class DexWindow extends FrameLayout {
         page.addView(name, nameLp);
 
         TextView note = new TextView(c);
-        note.setText("Un lanzador no puede dibujar dentro de su ventana la interfaz de otra app: "
-                + "Android no se lo permite a procesos de terceros. Aquí está la ficha de la ventana y "
-                + "el botón para abrirla de verdad.");
-        note.setTextColor(0xFF9FB2CC);
+        note.setText("Un lanzador no puede dibujar la interfaz de otra app dentro de su propia ventana: "
+                + "Android no se lo permite a procesos de terceros. Esto es lo que sí se puede: la ficha "
+                + "de la ventana y el botón para abrirla de verdad.");
+        note.setTextColor(0xFF9AA4B4);
         note.setTextSize(12f);
         note.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
@@ -164,7 +194,7 @@ final class DexWindow extends FrameLayout {
         open.setBackgroundResource(R.drawable.dex_button);
         open.setPadding((int) host.dp(18), 0, (int) host.dp(18), 0);
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
-                (int) host.dp(200), (int) host.dp(44));
+                (int) host.dp(198), (int) host.dp(44));
         openLp.topMargin = (int) host.dp(16);
         open.setOnClickListener(v -> host.onLaunch(app.pkg));
         page.addView(open, openLp);
@@ -172,55 +202,68 @@ final class DexWindow extends FrameLayout {
         return page;
     }
 
-    private ImageButton button(int iconRes, String desc, View.OnClickListener onClick) {
+    private ImageButton button(int iconRes, int size, String desc, View.OnClickListener onClick) {
         ImageButton b = new ImageButton(getContext());
-        b.setBackgroundResource(R.drawable.dex_hot);
+        b.setBackgroundResource(R.drawable.dex_nav);
         b.setImageResource(iconRes);
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        b.setPadding((int) host.dp(7), (int) host.dp(7), (int) host.dp(7), (int) host.dp(7));
+        b.setPadding((int) host.dp(size * 0.26f), (int) host.dp(size * 0.26f),
+                (int) host.dp(size * 0.26f), (int) host.dp(size * 0.26f));
         b.setContentDescription(desc);
         b.setOnClickListener(onClick);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                (int) host.dp(size), (int) host.dp(size));
+        b.setLayoutParams(lp);
         return b;
     }
 
-    // ------------------------------------------------------------------------------ chrome
+    /** Cerrar, que en el DeX va dentro de un anillo. */
+    private ImageButton close(Context c) {
+        ImageButton b = button(R.drawable.ic_dex_close, 30, "Cerrar ventana",
+                v -> host.onWindowClose(this));
+        b.setBackgroundResource(R.drawable.dex_close_ring);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+        lp.leftMargin = (int) host.dp(4);
+        return b;
+    }
 
     private static GradientDrawable frame(float density) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF1B2434, 0xFF121926});
-        g.setCornerRadius(16 * density);
-        g.setStroke(Math.max(1, (int) density), 0x33BFD4F0);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFF1F2023);
+        g.setCornerRadius(4 * density);
+        g.setStroke(Math.max(1, (int) (density * 0.7f)), 0x40000000);
         return g;
     }
 
     private static GradientDrawable handleGrip(float density) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0x3FFFFFFF);
+        g.setColor(0x33FFFFFF);
         g.setCornerRadius(7 * density);
         return g;
     }
 
-    /** Barra de título de vidrio, o degradado opaco si el cristal está apagado o no hay foto. */
+    /**
+     * Barra plana como la del DeX: más clara la ventana enfocada, más oscura las demás. El vidrio es
+     * opcional (Ajustes) porque el original no desenfoca detrás del título.
+     */
     void applyChrome(boolean focused) {
         if (host.glassOn() && Glass.ready()) {
-            Drawable glass = Glass.of(titleBar, focused ? 24 : 38, 0f, focused ? 0f : 0.22f);
-            glass.setAlpha(focused ? 255 : 205);
+            Drawable glass = Glass.of(titleBar, focused ? 22 : 40, 0f, focused ? 0f : 0.25f);
+            glass.setAlpha(focused ? 255 : 200);
             titleBar.setBackground(glass);
         } else {
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    focused ? new int[]{0xF0243148, 0xEC18202F} : new int[]{0xE61B2434, 0xE0121926});
-            titleBar.setBackground(g);
+            titleBar.setBackgroundColor(focused ? 0xFF2B2C30 : 0xFF232428);
         }
-        titleBar.setClipToOutline(true);
-        titleBar.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-        pinButton.setAlpha(pinned ? 1f : 0.62f);
+        pinLine.setVisibility(pinned ? VISIBLE : GONE);
+        ((GradientDrawable) getBackground()).setStroke(
+                Math.max(1, (int) host.dp(0.7f)), focused ? 0x66000000 : 0x40000000);
     }
 
     // --------------------------------------------------------------------------- acciones
 
     void showWindowMenu() {
         String[] items = {"Ajustar a la izquierda", "Ajustar a la derecha", "Pantalla completa",
-                "Centrar en el escritorio", pinned ? "Quitar de arriba" : "Fijar delante de las demás",
+                "Centrar en el escritorio", pinned ? "Quitar de delante" : "Fijar delante de las demás",
                 "Cerrar ventana"};
         android.app.AlertDialog menu = new android.app.AlertDialog.Builder(getContext(),
                 android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -229,7 +272,7 @@ final class DexWindow extends FrameLayout {
                     switch (which) {
                         case 0: snap(true); break;
                         case 1: snap(false); break;
-                        case 2: toggleMaximize(); break;
+                        case 2: setFullscreen(!fullscreen); break;
                         case 3: center(); break;
                         case 4: togglePin(); break;
                         case 5: host.onWindowClose(this); break;
@@ -243,12 +286,48 @@ final class DexWindow extends FrameLayout {
 
     void togglePin() {
         pinned = !pinned;
-        Spring.pop(pinButton);
-        host.onWindowFocus(this);
         applyChrome(true);
+        host.onWindowFocus(this);
+    }
+
+    /** PANTALLA COMPLETA del DeX: ocupa el lienzo y esconde la barra de título. */
+    void setFullscreen(boolean on) {
+        fullscreen = on;
+        if (on) {
+            if (!maximized) restore = new float[]{getX(), getY(), getWidth(), getHeight()};
+            maximized = true;
+            ViewGroup.LayoutParams lp = getLayoutParams();
+            lp.width = host.canvasWidth();
+            lp.height = host.canvasHeight();
+            setLayoutParams(lp);
+            setX(0f);
+            setY(0f);
+            titleBar.setVisibility(GONE);
+            cornerBar.setVisibility(VISIBLE);
+            cornerBar.setAlpha(0f);
+            Spring.alpha(cornerBar, 1f);
+        } else {
+            if (restore != null) {
+                ViewGroup.LayoutParams lp = getLayoutParams();
+                lp.width = (int) restore[2];
+                lp.height = (int) restore[3];
+                setLayoutParams(lp);
+                setX(restore[0]);
+                setY(restore[1]);
+                maximized = false;
+            }
+            cornerBar.setVisibility(GONE);
+            titleBar.setVisibility(VISIBLE);
+            Spring.alpha(titleBar, 1f);
+        }
+        applyChrome(true);
+        host.onWindowSettled();
     }
 
     void toggleMaximize() {
+        fullscreen = false;
+        cornerBar.setVisibility(GONE);
+        titleBar.setVisibility(VISIBLE);
         if (maximized && restore != null) {
             maximized = false;
             ViewGroup.LayoutParams lp = getLayoutParams();
@@ -274,6 +353,9 @@ final class DexWindow extends FrameLayout {
     void snap(boolean left) {
         restore = new float[]{getX(), getY(), getWidth(), getHeight()};
         maximized = false;
+        fullscreen = false;
+        titleBar.setVisibility(VISIBLE);
+        cornerBar.setVisibility(GONE);
         int w = Math.max(220, host.canvasWidth() / 2);
         ViewGroup.LayoutParams lp = getLayoutParams();
         lp.width = w;
@@ -292,7 +374,7 @@ final class DexWindow extends FrameLayout {
         host.onWindowSettled();
     }
 
-    /** Arrastre por la barra de título con inercia heredada al soltar: se interrumpe sin salto. */
+    /** Arrastre por la barra de título con inercia heredada al soltar; doble toque = maximizar. */
     private void enableTitleDrag() {
         titleBar.setOnTouchListener(new OnTouchListener() {
             float offX, offY, lastX, lastY, downX, downY, vx, vy;
@@ -332,9 +414,10 @@ final class DexWindow extends FrameLayout {
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         if (!dragging) {
-                            if (e.getActionMasked() == MotionEvent.ACTION_UP
-                                    && e.getEventTime() - lastTap < 320) toggleMaximize();
-                            lastTap = e.getEventTime();
+                            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                                if (e.getEventTime() - lastTap < 320) toggleMaximize();
+                                lastTap = e.getEventTime();
+                            }
                             return true;
                         }
                         float landX = clampX(getX() + vx * 0.11f);
@@ -374,9 +457,9 @@ final class DexWindow extends FrameLayout {
                     if (maximized) return true;
                     ViewGroup.LayoutParams lp = getLayoutParams();
                     lp.width = (int) Math.min(host.canvasWidth() - getX(),
-                            Math.max(host.dp(260), startW + (e.getRawX() - startX)));
+                            Math.max(host.dp(240), startW + (e.getRawX() - startX)));
                     lp.height = (int) Math.min(host.canvasHeight() - getY(),
-                            Math.max(host.dp(200), startH + (e.getRawY() - startY)));
+                            Math.max(host.dp(190), startH + (e.getRawY() - startY)));
                     setLayoutParams(lp);
                     return true;
                 case MotionEvent.ACTION_UP:

@@ -57,8 +57,10 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
     private ScrollView drawerScroll;
     private GridLayout appGrid;
     private EditText appSearch;
-    private TextView clock, battery, drawerCount, drawerStamp;
+    private TextView clock, battery, drawerCount, drawerStamp, screenCapture;
     private LinearLayout drawer, notifPanel, quickPanel, recentsPanel;
+    private View drawerTouch;
+    private ImageButton drawerKey;
     private LinearLayout notifList;
     private TextView notifEmpty;
 
@@ -153,32 +155,36 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setClipChildren(false);
         bar.setClipToPadding(false);
-        bar.setPadding((int) dp(8), 0, (int) dp(10), 0);
+        bar.setPadding((int) dp(4), 0, (int) dp(8), 0);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) dp(58));
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) dp(52));
         lp.gravity = Gravity.BOTTOM;
-        lp.leftMargin = (int) dp(10);
-        lp.rightMargin = (int) dp(10);
-        lp.bottomMargin = (int) dp(7);
         bar.setLayoutParams(lp);
-        bar.setElevation(dp(16));
+        bar.setBackgroundResource(R.drawable.dex_bar_bg);
+        bar.setElevation(dp(18));
         root.addView(bar);
 
-        bar.addView(square(R.drawable.ic_dex_apps, "Aplicaciones", v -> toggleDrawer()));
-        bar.addView(square(R.drawable.ic_dex_search, "Buscar apps y archivos", v -> {
-            toggleDrawer();
-            if (appSearch != null) appSearch.requestFocus();
-        }));
-        bar.addView(sep());
-        bar.addView(small(R.drawable.ic_dex_recents, "Apps recientes", v -> toggleRecents()));
-        bar.addView(small(R.drawable.ic_dex_home, "Inicio", v -> {
+        bar.addView(key(R.drawable.ic_dex_recents, 40, "Apps recientes", v -> toggleRecents()));
+        bar.addView(key(R.drawable.ic_dex_home, 40, "Inicio", v -> {
             closePanels();
             for (DexWindow w : new ArrayList<>(windows)) minimizeWindow(w);
         }));
-        bar.addView(small(R.drawable.ic_dex_back, "Atrás", v -> {
+        bar.addView(key(R.drawable.ic_dex_back, 40, "Atrás", v -> {
             if (!DexA11y.back()) onBackPressed();
         }));
-        bar.addView(sep());
+
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.HORIZONTAL);
+        center.setGravity(Gravity.CENTER_VERTICAL);
+        center.setClipChildren(false);
+        center.setClipToPadding(false);
+        bar.addView(center, weight(1f));
+        center.addView(key(R.drawable.ic_dex_search, 38, "Buscar apps y archivos", v -> {
+            toggleDrawer();
+            if (appSearch != null) appSearch.requestFocus();
+        }));
+        drawerKey = key(R.drawable.ic_dex_apps, 38, "Aplicaciones", v -> toggleDrawer());
+        center.addView(drawerKey);
 
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -191,90 +197,121 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         runningRow.setClipToPadding(false);
         scroll.addView(runningRow, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        bar.addView(scroll, weight(1f));
-        bar.addView(sep());
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        rowLp.leftMargin = (int) dp(6);
+        center.addView(scroll, rowLp);
 
-        bar.addView(small(R.drawable.ic_dex_bell, "Notificaciones", v -> toggleNotif()));
-        bar.addView(small(R.drawable.ic_dex_camera, "Captura de pantalla", v -> {
-            if (!DexA11y.screenshot()) toast("Activa el servicio DeX en Accesibilidad para capturar");
+        bar.addView(key(R.drawable.ic_dex_cast, 34, "Proyectar pantalla", v -> toggleQuick()));
+        bar.addView(key(R.drawable.ic_dex_volume, 34, "Volumen", v -> toggleQuick()));
+        bar.addView(key(R.drawable.ic_dex_bubble, 34, "Notificaciones", v -> {
+            refreshNotifications();
+            toggleNotif();
         }));
-        bar.addView(small(R.drawable.ic_dex_qsettings, "Panel rápido", v -> toggleQuick()));
+        bar.addView(key(R.drawable.ic_dex_signal, 34, "Red", v -> toggleQuick()));
+        bar.addView(key(R.drawable.ic_dex_wifi, 34, "Wi-Fi", v -> toggleQuick()));
 
         battery = new TextView(this);
-        battery.setTextSize(11f);
-        battery.setTextColor(0xFF9FB2CC);
-        battery.setPadding((int) dp(6), 0, (int) dp(2), 0);
-        bar.addView(battery, wrap());
+        battery.setTextSize(10f);
+        battery.setTypeface(null, android.graphics.Typeface.BOLD);
+        battery.setTextColor(0xFFFFFFFF);
+        battery.setGravity(Gravity.CENTER);
+        battery.setBackgroundResource(R.drawable.dex_battery_pill);
+        battery.setPadding((int) dp(5), 0, (int) dp(5), 0);
+        LinearLayout.LayoutParams batLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, (int) dp(19));
+        batLp.leftMargin = (int) dp(6);
+        batLp.rightMargin = (int) dp(6);
+        battery.setLayoutParams(batLp);
+        battery.setOnClickListener(v -> toggleQuick());
 
         clock = new TextView(this);
         clock.setTextSize(12f);
         clock.setTypeface(null, android.graphics.Typeface.BOLD);
-        clock.setTextColor(0xFFF2F6FC);
-        clock.setGravity(Gravity.CENTER);
-        clock.setLineSpacing(dp(-2), 0.86f);
-        clock.setPadding((int) dp(8), 0, (int) dp(6), 0);
-        clock.setBackgroundResource(R.drawable.dex_hot);
-        LinearLayout.LayoutParams clockLp = wrap();
-        clockLp.height = (int) dp(40);
-        bar.addView(clock, clockLp);
-        clock.setOnClickListener(v -> toggleNotif());
+        clock.setTextColor(0xFFFFFFFF);
+        clock.setGravity(Gravity.END);
+        clock.setLineSpacing(dp(-3), 0.84f);
+        clock.setPadding((int) dp(4), 0, (int) dp(2), 0);
+        clock.setBackgroundResource(R.drawable.dex_nav);
+        LinearLayout.LayoutParams clockLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, (int) dp(40));
+        clock.setLayoutParams(clockLp);
+        clock.setOnClickListener(v -> {
+            refreshNotifications();
+            toggleNotif();
+        });
 
+        bar.addView(battery);
+        bar.addView(clock);
+
+        // Tira del borde derecho: "mostrar el escritorio" minimizando todo, como en el DeX.
         View strip = new View(this);
         strip.setBackgroundResource(R.drawable.dex_strip);
         strip.setOnClickListener(v -> {
             closePanels();
             for (DexWindow w : new ArrayList<>(windows)) minimizeWindow(w);
         });
-        LinearLayout.LayoutParams stripLp = new LinearLayout.LayoutParams((int) dp(13), (int) dp(36));
-        stripLp.leftMargin = (int) dp(7);
+        LinearLayout.LayoutParams stripLp = new LinearLayout.LayoutParams((int) dp(12), (int) dp(34));
+        stripLp.leftMargin = (int) dp(6);
         bar.addView(strip, stripLp);
     }
 
+
     private void buildDrawer() {
+        drawerTouch = new View(this);
+        drawerTouch.setBackgroundColor(0x08000000);
+        drawerTouch.setClickable(true);
+        drawerTouch.setElevation(dp(27));
+        drawerTouch.setVisibility(View.GONE);
+        drawerTouch.setOnClickListener(v -> closePanels());
+        root.addView(drawerTouch, matchMatchAboveBar());
+
         drawer = new LinearLayout(this);
         drawer.setOrientation(LinearLayout.VERTICAL);
-        drawer.setPadding((int) dp(16), (int) dp(14), (int) dp(16), (int) dp(12));
+        drawer.setClickable(true);
+        drawer.setBackgroundResource(R.drawable.dex_card_light);
+        drawer.setClipToOutline(true);
+        drawer.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        drawer.setPadding((int) dp(14), (int) dp(10), (int) dp(14), (int) dp(12));
         drawer.setElevation(dp(28));
         drawer.setVisibility(View.GONE);
-        drawer.setClickable(true);
-        root.addView(drawer, matchMatchAboveBar());
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.gravity = Gravity.CENTER;
+        dlp.leftMargin = (int) dp(12);
+        dlp.rightMargin = (int) dp(12);
+        dlp.bottomMargin = (int) dp(18);
+        drawer.setLayoutParams(dlp);
+        root.addView(drawer);
 
         drawerHeader = new LinearLayout(this);
         drawerHeader.setOrientation(LinearLayout.HORIZONTAL);
         drawerHeader.setGravity(Gravity.CENTER_VERTICAL);
         drawer.addView(drawerHeader, wrapMatch());
 
-        TextView title = new TextView(this);
-        title.setText("Aplicaciones");
-        title.setTextSize(17f);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        title.setTextColor(0xFFF2F6FC);
-        LinearLayout.LayoutParams titleLp = wrap();
-        titleLp.weight = 1f;
-        drawerHeader.addView(title, titleLp);
+        drawerCount = new TextView(this);
+        drawerCount.setTextSize(11f);
+        drawerCount.setTextColor(0xFF6B7280);
+        LinearLayout.LayoutParams cntLp = wrap();
+        cntLp.weight = 1f;
+        drawerHeader.addView(drawerCount, cntLp);
 
         drawerStamp = new TextView(this);
         drawerStamp.setTextSize(10f);
-        drawerStamp.setTextColor(0xFF7E93B4);
-        drawerStamp.setPadding(0, 0, (int) dp(10), 0);
-        drawerStamp.setText("DeX · " + versionName());
+        drawerStamp.setTextColor(0xFF9AA1AC);
+        drawerStamp.setPadding(0, 0, (int) dp(8), 0);
+        drawerStamp.setText("DeX " + versionName());
         drawerHeader.addView(drawerStamp, wrap());
 
-        drawerCount = new TextView(this);
-        drawerCount.setTextSize(10f);
-        drawerCount.setTextColor(0xFF7E93B4);
-        drawerCount.setPadding(0, 0, (int) dp(10), 0);
-        drawerHeader.addView(drawerCount, wrap());
-
-        drawerHeader.addView(small(R.drawable.ic_dex_power, "Salir de DeX", v -> {
+        drawerHeader.addView(keyLight(R.drawable.ic_dex_power, "Salir de DeX", v -> {
             closePanels();
             for (DexWindow w : new ArrayList<>(windows)) closeWindow(w);
             ui.postDelayed(() -> DexA11y.home(), 220L);
         }));
+        drawerHeader.addView(keyLight(R.drawable.ic_dex_close, "Cerrar el cajón", v -> closePanels()));
 
         drawerScroll = new ScrollView(this);
         drawerScroll.setClipToPadding(false);
-        drawerScroll.setVerticalScrollBarEnabled(true);
         appGrid = new GridLayout(this);
         appGrid.setAlignmentMode(GridLayout.ALIGN_MARGINS);
         appGrid.setUseDefaultMargins(true);
@@ -282,44 +319,69 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollLp.topMargin = (int) dp(10);
+        scrollLp.topMargin = (int) dp(4);
         drawer.addView(drawerScroll, scrollLp);
 
-        // El buscador del cajón del DeX va ABAJO, no arriba.
+        // En el DeX real el buscador del cajón va ABAJO, dentro de la tarjeta, y alineado a la izquierda.
         appSearch = new EditText(this);
-        appSearch.setHint("Buscar en apps y archivos");
+        appSearch.setHint("Buscar");
         appSearch.setTextSize(13f);
         appSearch.setSingleLine(true);
-        appSearch.setTextColor(0xFFFFFFFF);
-        appSearch.setHintTextColor(0xFF93A4BC);
+        appSearch.setTextColor(0xFF14161A);
+        appSearch.setHintTextColor(0xFF6B7280);
+        appSearch.setBackgroundResource(R.drawable.dex_search_light);
         appSearch.setPadding((int) dp(16), 0, (int) dp(16), 0);
-        appSearch.setBackgroundResource(R.drawable.dex_search);
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) dp(46));
-        searchLp.topMargin = (int) dp(10);
+                (int) dp(250), (int) dp(40));
+        searchLp.topMargin = (int) dp(8);
         appSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) { renderGrid(s.toString().trim()); }
+            @Override public void beforeTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable t) { renderGrid(t.toString().trim()); }
         });
         drawer.addView(appSearch, searchLp);
+
+        // La pastilla "Captura de pantalla" va fuera de la tarjeta, abajo a la derecha.
+        screenCapture = new TextView(this);
+        screenCapture.setText("Captura de pantalla");
+        screenCapture.setTextSize(12f);
+        screenCapture.setTextColor(0xFFE9EBEF);
+        screenCapture.setGravity(Gravity.CENTER);
+        screenCapture.setBackgroundResource(R.drawable.dex_panel_dark);
+        screenCapture.setPadding((int) dp(16), 0, (int) dp(16), 0);
+        FrameLayout.LayoutParams capLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, (int) dp(40));
+        capLp.gravity = Gravity.BOTTOM | Gravity.END;
+        capLp.rightMargin = (int) dp(14);
+        capLp.bottomMargin = (int) dp(62);
+        screenCapture.setLayoutParams(capLp);
+        screenCapture.setElevation(dp(26));
+        screenCapture.setVisibility(View.GONE);
+        screenCapture.setOnClickListener(v -> {
+            if (!DexA11y.screenshot()) toast("Activa el servicio DeX en Accesibilidad para capturar");
+        });
+        root.addView(screenCapture);
     }
+
 
     private void buildQuick() {
         quickPanel = new LinearLayout(this);
         quickPanel.setOrientation(LinearLayout.VERTICAL);
-        quickPanel.setPadding((int) dp(14), (int) dp(14), (int) dp(14), (int) dp(14));
+        quickPanel.setPadding((int) dp(14), (int) dp(12), (int) dp(14), (int) dp(12));
         quickPanel.setElevation(dp(22));
         quickPanel.setVisibility(View.GONE);
         quickPanel.setClickable(true);
+        quickPanel.setClipToOutline(true);
+        quickPanel.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.BOTTOM | Gravity.END;
-        lp.bottomMargin = (int) dp(74);
-        lp.rightMargin = (int) dp(10);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.END;
+        lp.topMargin = (int) dp(8);
+        lp.rightMargin = (int) dp(8);
         quickPanel.setLayoutParams(lp);
         root.addView(quickPanel);
     }
+
 
     private void buildNotif() {
         notifPanel = new LinearLayout(this);
@@ -328,11 +390,13 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         notifPanel.setElevation(dp(22));
         notifPanel.setVisibility(View.GONE);
         notifPanel.setClickable(true);
+        notifPanel.setClipToOutline(true);
+        notifPanel.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.BOTTOM | Gravity.END;
-        lp.bottomMargin = (int) dp(74);
-        lp.rightMargin = (int) dp(10);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.topMargin = (int) dp(8);
+        lp.leftMargin = (int) dp(8);
         notifPanel.setLayoutParams(lp);
         root.addView(notifPanel);
 
@@ -369,6 +433,7 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         notifEmpty.setTextColor(0xFF93A4BC);
         notifList.addView(notifEmpty, wrapMatch());
     }
+
 
     private void buildRecents() {
         recentsPanel = new LinearLayout(this);
@@ -433,32 +498,28 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
 
     // --------------------------------------------------------------------------- la barra
 
-    private ImageButton square(int icon, String desc, View.OnClickListener onClick) {
+    private ImageButton key(int icon, int size, String desc, View.OnClickListener onClick) {
         ImageButton b = new ImageButton(this);
-        b.setBackgroundResource(R.drawable.dex_plate);
+        b.setBackgroundResource(R.drawable.dex_nav);
         b.setImageResource(icon);
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        b.setPadding((int) dp(9), (int) dp(9), (int) dp(9), (int) dp(9));
+        b.setPadding((int) dp(size * 0.24f), (int) dp(size * 0.24f),
+                (int) dp(size * 0.24f), (int) dp(size * 0.24f));
         b.setContentDescription(desc);
         b.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) dp(42), (int) dp(42));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) dp(size), (int) dp(size));
         b.setLayoutParams(lp);
         return b;
     }
 
-    private ImageButton small(int icon, String desc, View.OnClickListener onClick) {
-        ImageButton b = new ImageButton(this);
-        b.setBackgroundResource(R.drawable.dex_hot);
-        b.setImageResource(icon);
-        b.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        b.setPadding((int) dp(7), (int) dp(7), (int) dp(7), (int) dp(7));
-        b.setContentDescription(desc);
-        b.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) dp(34), (int) dp(34));
-        lp.leftMargin = (int) dp(2);
-        b.setLayoutParams(lp);
+    /** Tecla dentro de la tarjeta clara del cajón: mismo gesto, icono oscurecido. */
+    private ImageButton keyLight(int icon, String desc, View.OnClickListener onClick) {
+        ImageButton b = key(icon, 30, desc, onClick);
+        b.setColorFilter(0xFF41464F);
         return b;
     }
+
+
 
     private TextView chip(String label, View.OnClickListener onClick) {
         TextView t = new TextView(this);
@@ -515,9 +576,9 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         }
         DexWindow w = new DexWindow(this, this, nextId++, app);
         canvas.addView(w);
-        float offset = dp(22) * (windows.size() % 5);
-        w.setX(dp(24) + offset);
-        w.setY(dp(30) + offset);
+        float offset = dp(16) * (windows.size() % 4);
+        w.setX(Math.max(dp(6), (canvasWidth() - w.getLayoutParams().width) / 2f) + offset);
+        w.setY(Math.max(dp(6), (canvasHeight() - w.getLayoutParams().height) / 3f) + offset);
         windows.add(w);
         focusWindow(w);
         addPill(w);
@@ -540,7 +601,7 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
 
     private void addPill(final DexWindow w) {
         final ImageButton pill = new ImageButton(this);
-        pill.setBackgroundResource(R.drawable.dex_hot);
+        pill.setBackgroundResource(R.drawable.dex_nav);
         pill.setImageDrawable(w.app.icon);
         pill.setScaleType(ImageView.ScaleType.FIT_CENTER);
         pill.setPadding((int) dp(6), (int) dp(6), (int) dp(6), (int) dp(6));
@@ -576,22 +637,21 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
 
     private void focusWindow(DexWindow target) {
         focused = target;
-        float z = 12f;
         for (DexWindow w : windows) {
             boolean active = w == target;
             w.setZ(active ? (w.pinned ? 44f : 12f) : (w.pinned ? 30f : 4f));
-            if (active) z = w.getZ();
             w.applyChrome(active);
         }
         for (int i = 0; i < windows.size(); i++) {
             View pill = i < runningPills.size() ? runningPills.get(i) : null;
             if (pill == null) continue;
-            pill.setSelected(windows.get(i) == target);
-            pill.setAlpha(windows.get(i) == target ? 1f : 0.62f);
-            pill.setBackgroundResource(windows.get(i) == target
-                    ? R.drawable.dex_hot_on : R.drawable.dex_hot);
+            boolean active = windows.get(i) == target && pill.getAlpha() > 0.05f;
+            pill.setSelected(active);
+            pill.setBackgroundResource(active ? R.drawable.dex_nav_on : R.drawable.dex_nav);
+            pill.setAlpha(active ? 1f : 0.72f);
         }
     }
+
 
     private void minimizeWindow(DexWindow w) {
         if (w == null || w.getVisibility() != View.VISIBLE) return;
@@ -660,11 +720,26 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         closePanels();
         if (!show) return;
         ensureApps();
+        if (drawerTouch != null) {
+            drawerTouch.setVisibility(View.VISIBLE);
+            drawerTouch.setAlpha(0f);
+            Spring.alpha(drawerTouch, 1f);
+        }
+        if (screenCapture != null) {
+            screenCapture.setVisibility(View.VISIBLE);
+            screenCapture.setAlpha(0f);
+            Spring.alpha(screenCapture, 1f);
+        }
+        if (drawerKey != null) drawerKey.setBackgroundResource(R.drawable.dex_nav_on);
         drawer.setVisibility(View.VISIBLE);
+        drawer.setScaleX(0.94f);
+        drawer.setScaleY(0.94f);
         animatePanelIn(drawer);
+        Spring.scale(drawer, 1f);
         renderGrid(appSearch == null ? "" : appSearch.getText().toString().trim());
         captureBackdrop();
     }
+
 
     private void toggleNotif() {
         boolean show = !isOpen(notifPanel);
@@ -716,25 +791,26 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
     }
 
     private void closePanels() {
-        for (View v : new View[]{drawer, notifPanel, quickPanel, recentsPanel}) {
-            if (isOpen(v)) {
-                Spring.to(v, new Spring.Channel[]{
-                        new Spring.Channel() {
-                            @Override public float get() { return v.getAlpha(); }
-                            @Override public void set(float value) { v.setAlpha(value); }
-                        },
-                        new Spring.Channel() {
-                            @Override public float get() { return v.getTranslationY(); }
-                            @Override public void set(float value) { v.setTranslationY(value); }
-                        }},
-                        new float[]{0f, dp(18)}, Spring.SNAP_K, Spring.SNAP_Z, null);
-                final View target = v;
-                ui.postDelayed(() -> {
-                    if (target.getAlpha() < 0.08f) target.setVisibility(View.GONE);
-                }, 200L);
-            }
+        for (View v : new View[]{drawer, notifPanel, quickPanel, recentsPanel, drawerTouch, screenCapture}) {
+            if (!isOpen(v)) continue;
+            Spring.to(v, new Spring.Channel[]{
+                    new Spring.Channel() {
+                        @Override public float get() { return v.getAlpha(); }
+                        @Override public void set(float value) { v.setAlpha(value); }
+                    },
+                    new Spring.Channel() {
+                        @Override public float get() { return v.getTranslationY(); }
+                        @Override public void set(float value) { v.setTranslationY(value); }
+                    }},
+                    new float[]{0f, dp(14)}, Spring.SNAP_K, Spring.SNAP_Z, null);
+            final View target = v;
+            ui.postDelayed(() -> {
+                if (target.getAlpha() < 0.08f) target.setVisibility(View.GONE);
+            }, 200L);
         }
+        if (drawerKey != null) drawerKey.setBackgroundResource(R.drawable.dex_nav);
     }
+
 
     private void renderRecents() {
         recentsPanel.removeAllViews();
@@ -1050,31 +1126,26 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setBackgroundResource(R.drawable.dex_hot);
-            cell.setPadding((int) dp(4), (int) dp(6), (int) dp(4), (int) dp(6));
+            cell.setBackgroundResource(R.drawable.dex_cell_light);
+            cell.setPadding((int) dp(3), (int) dp(5), (int) dp(3), (int) dp(5));
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = (int) dp(84);
-            lp.height = (int) dp(92);
+            lp.width = (int) dp(74);
+            lp.height = (int) dp(88);
             cell.setLayoutParams(lp);
 
-            FrameLayout plate = new FrameLayout(this);
-            plate.setBackgroundResource(R.drawable.dex_icon_plate);
-            plate.setPadding((int) dp(5), (int) dp(5), (int) dp(5), (int) dp(5));
             ImageView ic = new ImageView(this);
             ic.setImageDrawable(app.icon);
-            plate.addView(ic, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            cell.addView(plate, new LinearLayout.LayoutParams((int) dp(52), (int) dp(52)));
+            cell.addView(ic, new LinearLayout.LayoutParams((int) dp(50), (int) dp(50)));
 
             TextView label = new TextView(this);
             label.setText(app.label);
-            label.setTextSize(11f);
+            label.setTextSize(10f);
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             label.setGravity(Gravity.CENTER);
-            label.setTextColor(0xFFEAF1FA);
+            label.setTextColor(0xFF14161A);
             LinearLayout.LayoutParams labelLp = wrap();
-            labelLp.topMargin = (int) dp(4);
+            labelLp.topMargin = (int) dp(5);
             cell.addView(label, labelLp);
 
             cell.setOnClickListener(v -> {
@@ -1086,23 +1157,32 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
         }
     }
 
+
     private void fitPanels() {
         int screenW = Math.max(240, getResources().getConfiguration().screenWidthDp);
         int screenH = Math.max(360, getResources().getConfiguration().screenHeightDp);
-        appGrid.setColumnCount(Math.max(4, Math.min(9, (screenW - 48) / 90)));
-        int panelW = Math.min(screenW - 24, 392);
-        int panelH = Math.min(screenH - 170, 348);
+        appGrid.setColumnCount(Math.max(4, Math.min(9, (screenW - 56) / 74)));
+        if (drawer != null) {
+            ViewGroup.LayoutParams dlp = drawer.getLayoutParams();
+            if (dlp instanceof FrameLayout.LayoutParams) {
+                ((FrameLayout.LayoutParams) dlp).height = (int) dp(Math.min(screenH - 150, 430));
+                drawer.setLayoutParams(dlp);
+            }
+        }
+        int panelW = Math.min(screenW - 24, 372);
         for (LinearLayout panel : new LinearLayout[]{notifPanel, quickPanel}) {
             if (panel == null) continue;
             ViewGroup.LayoutParams lp = panel.getLayoutParams();
             if (lp instanceof FrameLayout.LayoutParams) {
                 ((FrameLayout.LayoutParams) lp).width = panelW;
                 lp.height = panel == notifPanel
-                        ? Math.min(panelH, (int) dp(280)) : ViewGroup.LayoutParams.WRAP_CONTENT;
+                        ? (int) dp(Math.min(screenH * 0.62f, 340))
+                        : ViewGroup.LayoutParams.WRAP_CONTENT;
                 panel.setLayoutParams(lp);
             }
         }
     }
+
 
     // ------------------------------------------------------------------------- fondo y vidrio
 
@@ -1133,26 +1213,27 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
 
     private void applyChrome() {
         boolean glass = glassOn();
-        float radius = dp(26);
-        // El porcentaje de Ajustes sí llega a la pantalla: antes se sobrescribía y no hacía nada.
-        int opacity = getSharedPreferences("dex25", MODE_PRIVATE).getInt("opacity", 34);
-        for (LinearLayout panel : new LinearLayout[]{drawer, notifPanel, quickPanel}) {
-            if (panel == null) continue;
-            panel.setBackground(glass
-                    ? Glass.of(panel, opacity, radius, 0f) : opaquePanel(radius));
-            panel.setClipToOutline(true);
-            panel.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        if (!glass) {
+            if (bar != null) bar.setBackgroundResource(R.drawable.dex_bar_bg);
+            if (drawer != null) drawer.setBackgroundResource(R.drawable.dex_card_light);
+            if (notifPanel != null) notifPanel.setBackgroundResource(R.drawable.dex_panel_dark);
+            if (quickPanel != null) quickPanel.setBackgroundResource(R.drawable.dex_panel_dark);
+            if (recentsPanel != null) recentsPanel.setBackgroundColor(0xCC000000);
+        } else {
+            if (bar != null) bar.setBackground(Glass.of(bar, 46, 0f, 0.25f));
+            if (notifPanel != null) notifPanel.setBackground(Glass.of(notifPanel, 52, dp(14), 0.2f));
+            if (quickPanel != null) quickPanel.setBackground(Glass.of(quickPanel, 52, dp(14), 0.2f));
+            if (drawer != null) drawer.setBackground(Glass.of(drawer, 76, dp(18), 0.05f));
+            if (recentsPanel != null) recentsPanel.setBackground(Glass.of(recentsPanel, 46, 0f, 0.55f));
         }
-        if (recentsPanel != null) {
-            recentsPanel.setBackground(glass ? Glass.of(recentsPanel, 46, 0f, 0.55f) : opaquePanel(0f));
-        }
-        if (bar != null) {
-            bar.setBackground(glass ? Glass.of(bar, 30, dp(22), 0f) : opaquePanel(dp(22)));
-            bar.setClipToOutline(true);
-            bar.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        for (View v : new View[]{notifPanel, quickPanel, drawer, bar}) {
+            if (v == null) continue;
+            v.setClipToOutline(true);
+            v.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         }
         for (DexWindow w : windows) w.applyChrome(w == focused);
     }
+
 
     private GradientDrawable opaquePanel(float radius) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1262,7 +1343,7 @@ public class DesktopActivity extends Activity implements DexWindow.Host {
     }
 
     @Override public boolean glassOn() {
-        return getSharedPreferences("dex25", MODE_PRIVATE).getBoolean("glass_on", true);
+        return getSharedPreferences("dex25", MODE_PRIVATE).getBoolean("glass_on", false);
     }
 
     @Override public float dp(float value) {
