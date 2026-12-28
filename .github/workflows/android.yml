@@ -103,15 +103,16 @@ jobs:
           {
             echo '## Fallo de compilación'
             echo '```text'
-            sed -n '/What went wrong/,/^\* Try/p' /tmp/gradle.log | head -40
-            grep -E "error:|ERROR:|FAILURE:|Execution failed|Caused by:" /tmp/gradle.log | head -25
+            grep -A4 -E "error:|ERROR:" /tmp/gradle.log | head -160
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -E "error:|ERROR:|Execution failed for task|FAILURE: Build|What went wrong|Caused by:|not found" /tmp/gradle.log \
-            | head -14 | while IFS= read -r line; do
-              clean="${line//$'\r'/}"
-              printf '::error::%s\n' "${clean//%/%25}"
-            done
+          # Una sola anotación multilínea con el detalle (symbol:/location:) de cada error:
+          # es lo único legible por API mientras el log crudo quede tras un host no accesible.
+          detail=$(grep -A4 -E "error:|ERROR:" /tmp/gradle.log | head -160 \
+            | sed 's/%/%25/g' | awk 'BEGIN{ORS=""} {printf "%s%%0A", $0}')
+          printf '::error::%s\n' "${detail:0:3800}"
+          grep -E "Execution failed for task|FAILURE: Build" /tmp/gradle.log | head -2 \
+            | while IFS= read -r line; do printf '::error::%s\n' "${line//%/%25}"; done
           exit 1
 
       - name: Mostrar el resultado

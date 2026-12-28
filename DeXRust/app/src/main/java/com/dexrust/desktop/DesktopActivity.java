@@ -72,7 +72,7 @@ public class DesktopActivity extends Activity {
     private static final int[] WALLPAPERS = {0xFF081122, 0xFF101935, 0xFF0D232A};
     private static final String[] IME_LANGS = {"ES", "EN", "PT"};
 
-    private View rootLayout;
+    private android.widget.RelativeLayout rootLayout;        // Wallpaper() exige ViewGroup
     private View scrim;
     private FrameLayout desktopCanvas;
     private LinearLayout taskbarAppsContainer, shortcutsContainer, recentsList;
@@ -251,7 +251,7 @@ public class DesktopActivity extends Activity {
         TextView title = new TextView(this); title.setText("Asistente DeXRust\nListo para ayudarte");
         title.setTextColor(0xFFF5F7FF); title.setTextSize(13); title.setPadding(dp(10), 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        Button chatgpt = new Button(this); chatgpt.setText("Conectar"); chatgpt.setTextAllCaps(false); chatgpt.setOnClickListener(v -> openOfficialChatGPT());
+        Button chatgpt = new Button(this); chatgpt.setText("Conectar"); chatgpt.setAllCaps(false); chatgpt.setOnClickListener(v -> openOfficialChatGPT());
         header.addView(chatgpt, new LinearLayout.LayoutParams(dp(86), dp(40)));
         TextView close = new TextView(this); close.setText("×"); close.setTextSize(26); close.setTextColor(0xFFEAF0FF);
         close.setGravity(android.view.Gravity.CENTER); close.setOnClickListener(v -> toggleAiPanel());
@@ -269,16 +269,20 @@ public class DesktopActivity extends Activity {
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout attachRow = new LinearLayout(this); attachRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        Button imageBtn = new Button(this); imageBtn.setText("＋ Imagen"); imageBtn.setTextAllCaps(false); imageBtn.setOnClickListener(v -> pickAiImage());
-        Button fileBtn = new Button(this); fileBtn.setText("＋ Archivo"); fileBtn.setTextAllCaps(false); fileBtn.setOnClickListener(v -> pickAiFile());
+        Button imageBtn = new Button(this); imageBtn.setText("＋ Imagen"); imageBtn.setAllCaps(false); imageBtn.setOnClickListener(v -> pickAiImage());
+        Button fileBtn = new Button(this); fileBtn.setText("＋ Archivo"); fileBtn.setAllCaps(false); fileBtn.setOnClickListener(v -> pickAiFile());
         attachRow.addView(imageBtn); attachRow.addView(fileBtn); panel.addView(attachRow);
 
         LinearLayout composerRow = new LinearLayout(this); composerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         aiComposer = new EditText(this); aiComposer.setSingleLine(false); aiComposer.setMinLines(1); aiComposer.setMaxLines(3);
         aiComposer.setHint("Escribe un mensaje..."); aiComposer.setTextColor(0xFFFFFFFF); aiComposer.setHintTextColor(0xFFB5C0D3);
-        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable(); inputBg.setColor(0x33FFFFFF); // 0x332FFFFFF tenía 9 dígitos hex: ni siquiera compilaba inputBg.setCornerRadius(dp(18)); inputBg.setStroke(dp(1), 0x44FFFFFF); aiComposer.setBackground(inputBg);
+        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
+        inputBg.setColor(0x33FFFFFF);        // el literal original (0x332FFFFFF) tenía 9 dígitos hex
+        inputBg.setCornerRadius(dp(18));
+        inputBg.setStroke(dp(1), 0x44FFFFFF);
+        aiComposer.setBackground(inputBg);
         composerRow.addView(aiComposer, new LinearLayout.LayoutParams(0, dp(48), 1));
-        Button send = new Button(this); send.setText("Enviar"); send.setTextAllCaps(false); send.setOnClickListener(v -> sendAiMessage());
+        Button send = new Button(this); send.setText("Enviar"); send.setAllCaps(false); send.setOnClickListener(v -> sendAiMessage());
         composerRow.addView(send); panel.addView(composerRow);
         aiStatus = new TextView(this); aiStatus.setText("IA desconectada · configura el servidor"); aiStatus.setTextColor(0xFFB5C0D3); aiStatus.setTextSize(10); aiStatus.setPadding(0, dp(5), 0, 0); panel.addView(aiStatus);
 

@@ -35,11 +35,11 @@ final class DexAnim {
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_DOWN) {
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                DexSpring.scale(view, 0.86f, SNAP_K, SNAP_Z);
-                DexSpring.translationY(view, -dp(view, 1.5f), SNAP_K, SNAP_Z);
+                DexSpring.scale(view, 0.86f, DexSpring.SNAP_K, DexSpring.SNAP_Z);
+                DexSpring.translationY(view, -dp(view, 1.5f), DexSpring.SNAP_K, DexSpring.SNAP_Z);
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                DexSpring.scale(view, 1f, BOUNCY_K, BOUNCY_Z);
-                DexSpring.translationY(view, 0f, BOUNCY_K, BOUNCY_Z);
+                DexSpring.scale(view, 1f, DexSpring.BOUNCY_K, DexSpring.BOUNCY_Z);
+                DexSpring.translationY(view, 0f, DexSpring.BOUNCY_K, DexSpring.BOUNCY_Z);
                 if (spin && a == MotionEvent.ACTION_UP) {
                     DexSpring.rotation(view, view.getRotation() + 180f);
                 }
@@ -51,8 +51,8 @@ final class DexAnim {
     /** Pulso corto al activar algo (teselas del panel rápido, fichas de resolución). */
     static void pulse(View v) {
         if (v == null) return;
-        DexSpring.scale(v, 0.93f, SNAP_K, SNAP_Z);
-        DexSpring.after(90L, () -> DexSpring.scale(v, 1f, BOUNCY_K, BOUNCY_Z));
+        DexSpring.scale(v, 0.93f, DexSpring.SNAP_K, DexSpring.SNAP_Z);
+        DexSpring.after(90L, () -> DexSpring.scale(v, 1f, DexSpring.BOUNCY_K, DexSpring.BOUNCY_Z));
     }
 
     static boolean isOpen(View v) {

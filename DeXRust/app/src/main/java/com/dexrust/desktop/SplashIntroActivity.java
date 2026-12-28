@@ -141,7 +141,7 @@ public class SplashIntroActivity extends Activity {
 
             // Anillo que se traza de menos a más.
             float sweep = easeOut((t - 120f) / 1050f) * 360f;
-            float ringAlpha = 90 + (int) (165 * easeOut(t / 700f));
+            int ringAlpha = 90 + (int) (165 * easeOut(t / 700f));
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(2f, radius * 0.055f));
             paint.setStrokeCap(Paint.Cap.ROUND);

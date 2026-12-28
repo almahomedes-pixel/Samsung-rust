@@ -22,6 +22,11 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    tasks.withType(JavaCompile).configureEach {
+        // En CI interesa ver la lista completa de errores de una sola pasada.
+        options.compilerArgs << '-Xmaxerrs' << '400' << '-Xmaxwarns' << '200'
+    }
+
     buildTypes {
         release {
             minifyEnabled false

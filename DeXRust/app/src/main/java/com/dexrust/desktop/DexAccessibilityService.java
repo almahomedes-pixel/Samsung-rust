@@ -29,6 +29,15 @@ public class DexAccessibilityService extends AccessibilityService {
     static boolean showRecents() {
         return instance != null && instance.performGlobalAction(GLOBAL_ACTION_RECENTS);
     }
+
+    /** Atrás e inicio: los pedía DesktopActivity pero no estaban declarados. */
+    static boolean performBack() {
+        return instance != null && instance.performGlobalAction(GLOBAL_ACTION_BACK);
+    }
+
+    static boolean performHome() {
+        return instance != null && instance.performGlobalAction(GLOBAL_ACTION_HOME);
+    }
     @Override public void onInterrupt() {}
 
     @Override
