@@ -430,17 +430,8 @@ public class DesktopActivity extends Activity {
         shortcutsContainer = findViewById(R.id.dex_desktop_shortcuts);
         recentsList = findViewById(R.id.dex_recents_list);
         appDrawerModal = findViewById(R.id.dex_app_drawer_modal);
-        // Mantener el lanzador compacto como en el diseño de referencia.
-        // Se adapta a pantallas pequeñas sin volver a expandirse a pantalla completa.
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        int screenW = getResources().getConfiguration().screenWidthDp;
-        int screenH = getResources().getConfiguration().screenHeightDp;
-        int drawerW = Math.max(280, Math.min(440, screenW - 32));
-        int drawerH = Math.max(260, Math.min(360, screenH - 112));
-        android.widget.RelativeLayout.LayoutParams drawerLp =
-                new android.widget.RelativeLayout.LayoutParams(dp(drawerW), dp(drawerH));
-        drawerLp.addRule(android.widget.RelativeLayout.CENTER_IN_PARENT);
-        appDrawerModal.setLayoutParams(drawerLp);
+        // (Fuera el recorte "compacto" heredado del launcher anterior: el cajón del DeX de One UI 7
+        //  es a pantalla completa encima de la barra, y lo manda el layout, no el código.)
         quickSettingsTray = findViewById(R.id.dex_quick_settings_tray);
         notificationTray = findViewById(R.id.dex_notifications_tray);
         contextMenu = findViewById(R.id.dex_context_menu);
@@ -481,10 +472,20 @@ public class DesktopActivity extends Activity {
         applyLiquidGlass();
 
         // Navegación y bandejas DeX
-        for (int id : new int[]{R.id.dex_btn_apps, R.id.dex_btn_back, R.id.dex_btn_home, R.id.dex_btn_recents,
-                R.id.dex_tray_screenshot, R.id.dex_tray_notifications}) DexAnim.icon(findViewById(id), false);
+        for (int id : new int[]{R.id.dex_btn_apps, R.id.dex_btn_search, R.id.dex_btn_back, R.id.dex_btn_home,
+                R.id.dex_btn_recents, R.id.dex_tray_screenshot, R.id.dex_tray_notifications}) DexAnim.icon(findViewById(id), false);
         DexAnim.icon(findViewById(R.id.dex_tray_quick_settings), true);
         findViewById(R.id.dex_btn_apps).setOnClickListener(v -> toggleExclusive(appDrawerModal));
+        // El buscador de la barra abre el cajón con el cursor ya puesto en el campo, como en DeX.
+        findViewById(R.id.dex_btn_search).setOnClickListener(v -> {
+            if (!DexAnim.isOpen(appDrawerModal)) toggleExclusive(appDrawerModal);
+            if (appSearchInput != null) {
+                appSearchInput.requestFocus();
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(appSearchInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
         findViewById(R.id.dex_btn_back).setOnClickListener(v -> closeFocusedWindow());
         findViewById(R.id.dex_btn_home).setOnClickListener(v -> minimizeAllWindows());
         findViewById(R.id.dex_btn_ai).setOnClickListener(v -> toggleAiPanel());
@@ -1838,6 +1839,49 @@ public class DesktopActivity extends Activity {
         applyLiquidGlass();
     }
 
+    private final java.util.Set<Integer> pinnedWindows = new java.util.HashSet<>();
+    private int focusedWindowId = -1;
+
+    /** Fijar delante de las demás: el primer botón del título en el DeX original. */
+    private void togglePin(int winId, View win) {
+        View btn = win.findViewById(R.id.dex_win_pin);
+        if (pinnedWindows.remove(winId)) {
+            if (btn != null) btn.setAlpha(0.6f);
+            win.setZ(winId == focusedWindowId ? 12f : 4f);
+        } else {
+            pinnedWindows.add(winId);
+            if (btn != null) { btn.setAlpha(1f); DexAnim.pulse(btn); }
+            win.setZ(winId == focusedWindowId ? 44f : 30f);
+        }
+        DexSpring.scale(win, 1f, DexSpring.BOUNCY_K, 0.7f);
+    }
+
+    /** Menú de la ventana desde el icono de la app: ajustar, pantalla completa, fijar, cerrar. */
+    private void showWindowMenu(final int winId, final View win, String title) {
+        final String[] items = {"Ajustar a la izquierda", "Ajustar a la derecha", "Pantalla completa",
+                "Minimizar", pinnedWindows.contains(winId) ? "Quitar de arriba" : "Fijar delante de las demás",
+                "Cerrar ventana"};
+        android.app.AlertDialog menu = new android.app.AlertDialog.Builder(this,
+                android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(title)
+                .setItems(items, (dialog, which) -> {
+                    switch (which) {
+                        case 0: snapView(winId, win, 0, Math.max(200, desktopCanvas.getWidth() / 2), 2); break;
+                        case 1: snapView(winId, win, Math.max(200, desktopCanvas.getWidth() / 2),
+                                Math.max(200, desktopCanvas.getWidth() / 2), 3); break;
+                        case 2: toggleMaximize(winId, win); break;
+                        case 3: hideToIcon(win, activeTaskbarPills.get(winId), null);
+                                RustBridge.nativeSnapWindow(winId, 4); break;
+                        case 4: togglePin(winId, win); break;
+                        case 5: closeWindowById(winId); break;
+                        default: break;
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .create();
+        menu.show();
+    }
+
     private final Runnable backdropJob = this::refreshBackdrop;
 
     /** Se agrupa con retardo: arrastrar una ventana no debe capturar en cada cuadro. */
@@ -1884,17 +1928,25 @@ public class DesktopActivity extends Activity {
         View power = findViewById(R.id.dex_drawer_power);
         if (power != null) power.setOnClickListener(v -> leaveDesktop(power));
 
-        // Gestos de borde en la pantalla del teléfono: arriba = notificaciones, derecha = panel rápido.
-        attachEdgeSwipe(findViewById(R.id.dex_edge_top), true, () -> {
+        // One UI 7 separa los dos paneles: se baja desde la esquina superior izquierda para ver las
+        // notificaciones y desde la derecha para el panel rápido.
+        attachEdgeSwipe(findViewById(R.id.dex_edge_top_left), true, () -> {
             refreshNotifications();
             toggleExclusive(notificationTray);
         });
-        attachEdgeSwipe(findViewById(R.id.dex_edge_right), false, () -> {
+        attachEdgeSwipe(findViewById(R.id.dex_edge_top_right), true, () -> {
             readRealSystemState();
             syncToggles();
             toggleExclusive(quickSettingsTray);
             styleQuickPanel();
         });
+        TextView stamp = findViewById(R.id.dex_build_stamp);
+        if (stamp != null) {
+            String version = "DeXRust";
+            try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception ignored) { }
+            stamp.setText("DeX · " + version);
+        }
 
         // Y los paneles se miden contra la pantalla real del teléfono, no contra un monitor.
         fitPanelsToScreen();
@@ -1910,15 +1962,13 @@ public class DesktopActivity extends Activity {
         int screenW = Math.max(240, cfg.screenWidthDp);
         int screenH = Math.max(360, cfg.screenHeightDp);
         int drawerW = Math.min(506, screenW - 32);
-        resizePanel(appDrawerModal, drawerW, Math.min(392, screenH - 150), 250, 250);
+        // El cajón del DeX de One UI 7 va a pantalla completa: no se recorta, sólo se recalculan columnas.
+        appGrid.setColumnCount(Math.max(4, Math.min(9, (screenW - 48) / 90)));
         resizePanel(quickSettingsTray, Math.min(386, screenW - 24), Math.min(318, screenH - 150), 250, 250);
         resizePanel(notificationTray, Math.min(348, screenW - 24), Math.min(268, screenH - 150), 230, 200);
         resizePanel(findViewById(R.id.dex_calendar), Math.min(320, screenW - 24), Math.min(286, screenH - 170), 200, 200);
         resizePanel(contextMenu, Math.min(218, screenW - 24), -1, 180, -1);
-        if (appGrid != null) {
-            appGrid.setColumnCount(Math.max(3, Math.min(6, (drawerW - 40) / 88)));
-            appGrid.requestLayout();
-        }
+        if (appGrid != null) appGrid.requestLayout();
     }
 
     /** Cambia el tamaño de un panel sin tocar los demás parámetros de layout. */
@@ -2384,6 +2434,11 @@ public class DesktopActivity extends Activity {
                 R.id.dex_win_maximize, R.id.dex_win_close}) DexAnim.icon(win.findViewById(id), false);
         win.findViewById(R.id.dex_win_minimize).setOnClickListener(v -> { hideToIcon(win, activeTaskbarPills.get(winId), null); RustBridge.nativeSnapWindow(winId, 4); });
         win.findViewById(R.id.dex_win_close).setOnClickListener(v -> closeWindowById(winId));
+        View pinBtn = win.findViewById(R.id.dex_win_pin);
+        if (pinBtn != null) pinBtn.setOnClickListener(v -> togglePin(winId, win));
+        // En el DeX del S25 Ultra el ajuste izquierdo/derecho no es un botón del título: vive en el
+        // menú del icono de la app. Aquí hace lo mismo, con el icono que ya tiene la ventana.
+        if (winIcon != null) winIcon.setOnClickListener(v -> showWindowMenu(winId, win, title));
     }
 
     /** Zona de ajuste bajo el puntero: borde superior, lados o esquinas. null si no hay ninguna. */
@@ -2444,6 +2499,8 @@ public class DesktopActivity extends Activity {
         View win = activeWindowViews.remove(id);
         View pill = activeTaskbarPills.remove(id);
         windowTitles.remove(id);
+        pinnedWindows.remove(id);
+        if (focusedWindowId == id) focusedWindowId = -1;
         windowPackages.remove(id);
         windowWorkspaces.remove(id);
         if (win != null) {
@@ -2478,11 +2535,15 @@ public class DesktopActivity extends Activity {
 
     private void focusWindow(int targetId) {
         RustBridge.nativeFocusWindow(targetId);
+        int previousFocus = focusedWindowId;
+        focusedWindowId = targetId;
         for (Map.Entry<Integer, View> e : activeWindowViews.entrySet()) {
             boolean focused = e.getKey() == targetId;
+            boolean pinned = pinnedWindows.contains(e.getKey());
             View win = e.getValue();
-            boolean wasFocused = win.getZ() >= 10f;
-            win.setZ(focused ? 12f : 4f);
+            // El testigo de "activa" ya no se deduce de la Z: una ventana fijada manda sin estar activa.
+            boolean wasFocused = previousFocus == e.getKey();
+            win.setZ(focused ? (pinned ? 44f : 12f) : (pinned ? 30f : 4f));
             View titleBar = win.findViewById(R.id.dex_win_titlebar);
             if (titleBar != null) {
                 applyTitlebarGlass(titleBar, focused);

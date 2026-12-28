@@ -72,31 +72,32 @@ rápido que apertura.
 - **Arranque**: la intro pasó de 5 s a 2,35 s, con halo azul, anillo trazándose, wordmark letra a letra
   y salto cruzado al escritorio (`R.anim.dex_fade_in/out`). Se puede saltar tocando.
 
-## 4. Aspecto del DeX del S25 Ultra
+## 4. La estructura del DeX del S25 Ultra (One UI 7), no un retocado del launcher
 
-- **Adiós al naranja** `#FF8A5B`: el acento ahora es el azul de One UI 7 (`#4D8DFF` / `#1F5FE0`),
-  aplicado a la barra, testigos de apps, teselas activas, deslizadores, guía de ajuste y botón del cajón.
-- **Pantallas oscuras y frías** (`#080C14` → `#232C3D`) en lugar del lila anterior, con fondo de
-  degradado nocturno y dos halos radiales, como el wallpaper del DeX.
-- **Barra de tareas flotante en píldora** (radio 22 dp) con separadores de un pelo de luz; los iconos
-  de las apps en ejecución muestran **solo el icono**, y el nombre aparece únicamente en la app activa.
-- **Fichas de la barra con icono de la app** (antes solo texto).
-- **Marco de ventana**: esquinas de 18 dp, barra de título de 40 dp con icono de la app, degradado
-  cenital, controles circulares con ripple y línea divisoria sutil; cambia de tono al perder el foco.
-- **Cajón anclado a la barra** con encabezado, buscador en píldora con lupa y placas redondeadas bajo
-  los iconos; panel de **notificaciones añadido** (el código ya lo referenciaba pero faltaba en el XML,
-  por lo que tocar la campana reventaba la app).
-- **Cristal esmerilado de verdad** (`DexBlur`): cada panel muestra el escritorio **desenfocado que hay
-  detrás**, no un rectángulo pintado. Ver §5. El velo negro `dex_scrim` se eliminó; en el DeX del S25
-  Ultra los paneles no oscurecen el escritorio, lo difuminan.
-- **Tira de "mostrar el escritorio"** en el borde derecho de la barra (`dex_tray_show_desktop`): en el
-  DeX del S25 Ultra es el gesto canónico para minimizar todo. Aquí es un toque, con `DexAnim.pulse`.
-- **Bandeja reordenada** hacia el orden real: pastillas de apps → separador → batería y reloj (hora sobre
-  fecha, con `lineSpacingMultiplier` 0.85) → campana → ajustes rápidos → tira del borde.
-- **Cabecera del cajón** con el contador de aplicaciones instalado (`dex_app_count`) y botón de salida
-  (`dex_drawer_power`): oculta paneles, minimiza ventanas y devuelve al launcher con `moveTaskToBack`.
-- Las superficies esmeriladas (`GlassDrawable`, `LiquidGlassStyle`, `DexGlassUi`) pasaron de cristal
-  blanco a cristal oscuro con reflejo superior y pelo de luz más intenso arriba que abajo.
+Hasta aquí se estaba **retocando la piel** del launcher anterior (colores, cristal, resortes) y eso no
+convierte nada en DeX: la **estructura** era la equivocada. Reescrito contra lo que documentan Samsung y
+las comparativas de One UI 7/8:
+
+| Pieza | Como estaba (launcher anterior) | Como está (DeX de One UI 7) |
+| --- | --- | --- |
+| Orden de la barra | `[Apps] │ [Atrás Inicio Recientes IA] │ apps │ [tray]` | `[Apps][Buscar] │ [Recientes][Inicio][Atrás] │ apps abiertas │ [campana][captura][ajustes rápidos][batería][reloj][tira]` |
+| Botón de IA en la barra | presente | **oculto**: no existe en la barra del DeX |
+| Cajón de apps | panel de 506×392 dp centrado, buscador **arriba** —y el código lo recortaba a 440×360 en el centro de la pantalla | **pantalla completa** sobre la barra, rejilla arriba y buscador **abajo** |
+| Celdas del cajón | 102×100 dp, icono 60 dp | 84×92 dp, icono 52 dp, hasta 9 columnas según el ancho real |
+| Barra de título | `[icono][título][ajustar izq][ajustar der][min][max][cerrar]` | `[icono → menú][título][fijar][minimizar][pantalla completa][cerrar]`: el ajuste a izquierda/derecha **vive en el menú del icono**, no en el título |
+| App activa | pastilla de fondo | **círculo/testigo bajo el icono** de la barra |
+| Notificaciones y panel rápido | un solo gesto de borde | **separados** como en One UI 7: esquina superior **izquierda** = notificaciones, esquina superior **derecha** = panel rápido |
+| Ventana fijada | no existía | botón de fijar (`pinnedWindows`), Z 30/44 sin robar el estado de "activa" |
+
+Fuera del árbol el recorte heredado del launcher (el bloque de `onCreate` que medía el cajón a 440×360 dp
+centrado): ahora manda el layout. El cajón se ve como el de DeX porque **es** el cajón de DeX en
+estructura, no porque tenga el mismo color.
+
+Qué sigue siendo mentira si te lo venden como cierto: en un **S9 con Android 10** esto es una réplica del
+entorno, no el modo DeX del sistema —Samsung no expone a apps de terceros ni el lanzador DeX ni la salida
+de escritorio, y las ventanas de DeXRust muestran su propio contenido, no el de las apps de Android en
+ventanas de sistema. Para que los botones Atrás/Inicio/Recientes manden sobre otras apps hace falta el
+servicio de accesibilidad activado.
 
 ## 5. Cristal esmerilado (`DexBlur`) sin `RenderEffect`
 

@@ -94,87 +94,105 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- Cajón de aplicaciones: sube desde la barra, como el lanzador de DeX. -->
-    <LinearLayout android:id="@+id/dex_app_drawer_modal"
-        android:layout_width="506dp" android:layout_height="392dp"
-        android:layout_above="@+id/dex_taskbar" android:layout_centerHorizontal="true" android:layout_marginBottom="12dp"
-        android:orientation="vertical" android:padding="14dp" android:background="@drawable/dex_panel_bg"
-        android:elevation="26dp" android:visibility="gone">
+    <!-- Cajón del DeX de One UI 7: ocupa la pantalla por encima de la barra, la rejilla arriba y
+         el buscador ABAJO. En el S25 Ultra no es un panel chico anclado a la barra. -->
+    <LinearLayout android:id="@+id/dex_app_drawer_modal" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_above="@+id/dex_taskbar" android:orientation="vertical" android:padding="16dp"
+        android:background="@drawable/dex_panel_bg" android:elevation="26dp" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingStart="4dp" android:text="Aplicaciones" android:textColor="@color/dex_text_primary" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:paddingStart="4dp" android:text="Aplicaciones" android:textColor="@color/dex_text_primary"
+                android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:id="@+id/dex_build_stamp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingEnd="8dp" android:text="" android:textColor="@color/dex_text_secondary" android:textSize="10sp" />
             <TextView android:id="@+id/dex_app_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:paddingEnd="8dp" android:text="" android:textColor="@color/dex_text_secondary" android:textSize="10sp" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingEnd="6dp"
-                android:text="★ = favorito" android:textColor="@color/dex_text_secondary" android:textSize="10sp" />
-            <ImageButton android:id="@+id/dex_drawer_power" android:layout_width="34dp" android:layout_height="34dp"
+            <ImageButton android:id="@+id/dex_drawer_power" android:layout_width="36dp" android:layout_height="36dp"
                 android:background="@drawable/dex_nav_button" android:padding="7dp" android:src="@drawable/ic_dx_power"
-                android:contentDescription="Salir del escritorio" />
+                android:contentDescription="Salir de DeX" />
         </LinearLayout>
-        <EditText android:id="@+id/dex_app_search"
-            android:layout_width="match_parent" android:layout_height="42dp"
-            android:layout_marginTop="8dp" android:layout_marginBottom="10dp" android:singleLine="true"
-            android:hint="Buscar aplicaciones" android:textColor="#FFFFFFFF"
-            android:textColorHint="#FF9AA8BC" android:textSize="13sp" android:imeOptions="actionSearch"
-            android:drawableStart="@drawable/ic_dx_search" android:drawablePadding="8dp"
-            android:paddingStart="14dp" android:paddingEnd="14dp"
-            android:background="@drawable/dex_search" />
-        <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1" android:fillViewport="false"
-            android:scrollbars="vertical" android:clipToPadding="false">
-            <GridLayout android:id="@+id/dex_app_grid"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:columnCount="4" android:alignmentMode="alignMargins"
-                android:useDefaultMargins="true" android:clipChildren="false" android:clipToPadding="false" />
+        <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:layout_marginTop="10dp" android:fillViewport="false" android:scrollbars="vertical" android:clipToPadding="false">
+            <GridLayout android:id="@+id/dex_app_grid" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:columnCount="4" android:alignmentMode="alignMargins" android:useDefaultMargins="true"
+                android:clipChildren="false" android:clipToPadding="false" />
         </ScrollView>
+        <!-- El buscador del cajón del DeX va abajo, no arriba. -->
+        <EditText android:id="@+id/dex_app_search" android:layout_width="match_parent" android:layout_height="46dp"
+            android:layout_marginTop="10dp" android:singleLine="true" android:hint="Buscar en apps y archivos"
+            android:textColor="#FFFFFFFF" android:textColorHint="#FF9AA8BC" android:textSize="13sp"
+            android:imeOptions="actionSearch" android:drawableStart="@drawable/ic_dx_search" android:drawablePadding="10dp"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:background="@drawable/dex_search" />
     </LinearLayout>
 
     <CalendarView android:id="@+id/dex_calendar" android:layout_width="320dp" android:layout_height="286dp" android:layout_above="@+id/dex_taskbar" android:layout_alignParentEnd="true" android:layout_margin="10dp" android:background="@drawable/dex_panel_bg" android:elevation="20dp" android:theme="@android:style/Theme.DeviceDefault" android:visibility="gone" />
 
-    <!-- Barra de tareas flotante tipo S25 Ultra -->
+    <!-- Barra del DeX (One UI 7, el del S25 Ultra): a la izquierda el lanzador de apps y el
+         buscador, pegados los tres botones de navegación en el orden del teléfono, al centro los
+         iconos de las apps ABIERTAS, y a la derecha la bandeja. El botón de IA del launcher viejo
+         se queda oculto: no existe en la barra del DeX. -->
     <LinearLayout android:id="@+id/dex_taskbar" android:layout_width="match_parent" android:layout_height="58dp"
         android:layout_marginStart="10dp" android:layout_marginEnd="10dp" android:layout_marginBottom="7dp"
         android:elevation="14dp" android:layout_alignParentBottom="true" android:background="@drawable/dex_dock_bg"
         android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="10dp"
         android:clipChildren="false" android:clipToPadding="false">
-        <ImageButton android:id="@+id/dex_btn_apps" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/dex_apps_button_bg" android:padding="8dp" android:src="@drawable/ic_dx_apps" />
+        <ImageButton android:id="@+id/dex_btn_apps" android:layout_width="42dp" android:layout_height="42dp"
+            android:background="@drawable/dex_apps_button_bg" android:padding="8dp" android:src="@drawable/ic_dx_apps"
+            android:contentDescription="Aplicaciones" />
+        <ImageButton android:id="@+id/dex_btn_search" android:layout_width="38dp" android:layout_height="38dp"
+            android:layout_marginStart="4dp" android:background="@drawable/dex_nav_button" android:padding="8dp"
+            android:src="@drawable/ic_dx_search" android:contentDescription="Buscar" />
         <View android:layout_width="1dp" android:layout_height="26dp" android:layout_marginStart="7dp" android:layout_marginEnd="7dp" android:background="#24CFE2FF" />
-        <ImageButton android:id="@+id/dex_btn_back" android:layout_width="34dp" android:layout_height="38dp" android:background="@drawable/dex_nav_button" android:padding="6dp" android:src="@drawable/ic_dx_back" />
-        <ImageButton android:id="@+id/dex_btn_home" android:layout_width="34dp" android:layout_height="38dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:padding="6dp" android:src="@drawable/ic_dx_home" />
-        <ImageButton android:id="@+id/dex_btn_recents" android:layout_width="34dp" android:layout_height="38dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:padding="6dp" android:src="@drawable/ic_dx_recents" />
-        <ImageButton android:id="@+id/dex_btn_ai" android:layout_width="34dp" android:layout_height="38dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:contentDescription="Asistente IA" android:padding="6dp" android:src="@drawable/ic_dx_ai" />
-        <View android:layout_width="1dp" android:layout_height="26dp" android:layout_marginStart="8dp" android:layout_marginEnd="6dp" android:background="#24CFE2FF" />
-        <HorizontalScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:scrollbars="none" android:clipChildren="false" android:clipToPadding="false">
-            <LinearLayout android:id="@+id/dex_taskbar_apps" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="8dp" android:clipChildren="false" android:clipToPadding="false" />
+        <ImageButton android:id="@+id/dex_btn_recents" android:layout_width="34dp" android:layout_height="38dp"
+            android:background="@drawable/dex_nav_button" android:padding="6dp" android:src="@drawable/ic_dx_recents" />
+        <ImageButton android:id="@+id/dex_btn_home" android:layout_width="34dp" android:layout_height="38dp"
+            android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:padding="6dp" android:src="@drawable/ic_dx_home" />
+        <ImageButton android:id="@+id/dex_btn_back" android:layout_width="34dp" android:layout_height="38dp"
+            android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:padding="6dp" android:src="@drawable/ic_dx_back" />
+        <ImageButton android:id="@+id/dex_btn_ai" android:layout_width="34dp" android:layout_height="38dp"
+            android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:padding="6dp"
+            android:src="@drawable/ic_dx_ai" android:visibility="gone" android:contentDescription="Asistente IA" />
+        <View android:layout_width="1dp" android:layout_height="26dp" android:layout_marginStart="7dp" android:layout_marginEnd="7dp" android:background="#24CFE2FF" />
+        <HorizontalScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:scrollbars="none" android:clipChildren="false" android:clipToPadding="false">
+            <LinearLayout android:id="@+id/dex_taskbar_apps" android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="8dp"
+                android:clipChildren="false" android:clipToPadding="false" />
         </HorizontalScrollView>
-        <View android:layout_width="1dp" android:layout_height="26dp" android:layout_marginEnd="6dp" android:background="#24CFE2FF" />
-        <TextView android:id="@+id/dex_tray_ime" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="26dp" android:layout_marginEnd="6dp" android:background="#22FFFFFF" android:gravity="center" android:paddingStart="6dp" android:paddingEnd="6dp" android:text="ES" android:textColor="@color/dex_text_primary" android:textSize="11sp" />
-        <ImageView android:id="@+id/dex_tray_mouse_lock" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_mouse" />
-        <ImageView android:id="@+id/dex_tray_screenshot" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_camera" />
-        <TextView android:id="@+id/dex_tray_resolution" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="26dp" android:layout_marginEnd="6dp" android:background="#264D8DFF" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="Pantalla" android:textColor="@color/dex_text_primary" android:textSize="11sp" android:textStyle="bold" />
-        <ImageView android:id="@+id/dex_tray_notifications" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_bell" />
-        <ImageView android:id="@+id/dex_tray_quick_settings" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_settings" />
-        <TextView android:id="@+id/dex_tray_battery" android:visibility="visible" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingEnd="6dp" android:textColor="@color/dex_text_secondary" android:textSize="11sp" />
-        <!-- El reloj va junto a la batería: hora arriba y fecha abajo, como la bandeja del DeX. -->
+        <View android:layout_width="1dp" android:layout_height="26dp" android:layout_marginStart="7dp" android:layout_marginEnd="7dp" android:background="#24CFE2FF" />
+        <ImageView android:id="@+id/dex_tray_notifications" android:layout_width="34dp" android:layout_height="34dp"
+            android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_bell" />
+        <ImageView android:id="@+id/dex_tray_screenshot" android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginStart="2dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_camera" />
+        <ImageView android:id="@+id/dex_tray_mouse_lock" android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginStart="2dp" android:padding="7dp" android:background="@drawable/dex_nav_button"
+            android:src="@drawable/ic_dx_mouse" android:visibility="gone" />
+        <ImageView android:id="@+id/dex_tray_quick_settings" android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginStart="2dp" android:padding="7dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_settings" />
+        <TextView android:id="@+id/dex_tray_ime" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="26dp"
+            android:layout_marginEnd="6dp" android:background="#22FFFFFF" android:gravity="center" android:paddingStart="6dp"
+            android:paddingEnd="6dp" android:text="ES" android:textColor="@color/dex_text_primary" android:textSize="11sp" />
+        <TextView android:id="@+id/dex_tray_resolution" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="26dp"
+            android:layout_marginEnd="6dp" android:background="#264D8DFF" android:gravity="center" android:paddingStart="8dp"
+            android:paddingEnd="8dp" android:text="Pantalla" android:textColor="@color/dex_text_primary" android:textSize="11sp" android:textStyle="bold" />
+        <TextView android:id="@+id/dex_tray_battery" android:visibility="visible" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginStart="4dp" android:paddingStart="6dp" android:paddingEnd="6dp"
+            android:textColor="@color/dex_text_secondary" android:textSize="11sp" />
         <TextView android:id="@+id/dex_tray_clock" android:layout_width="wrap_content" android:layout_height="40dp"
             android:gravity="center" android:paddingStart="8dp" android:paddingEnd="6dp" android:text=""
             android:background="@drawable/dex_nav_button" android:textColor="@color/dex_text_primary"
             android:textSize="12sp" android:textStyle="bold" android:lineSpacingMultiplier="0.85" />
-        <!-- Tira del borde derecho: mostrar el escritorio (minimiza todo), gesto canónico del DeX. -->
         <View android:id="@+id/dex_tray_show_desktop" android:layout_width="13dp" android:layout_height="36dp"
-            android:layout_marginStart="7dp" android:background="@drawable/dex_show_desktop"
-            android:contentDescription="Mostrar el escritorio" />
+            android:layout_marginStart="7dp" android:background="@drawable/dex_show_desktop" android:contentDescription="Mostrar el escritorio" />
     </LinearLayout>
-    <!-- Tiras de borde para los gestos del teléfono: arriba = notificaciones,
-         derecha = panel rápido. Van por encima de todo y son finas, así que no
-         le roban toques al escritorio ni a las ventanas. -->
-    <!-- Dejan libre el extremo derecho (176 dp) para que los botones cerrar/agrandar de una ventana
-         maximizada sigan recibiendo el toque: la tira no puede taparlos. -->
-    <View android:id="@+id/dex_edge_top" android:layout_width="match_parent" android:layout_height="24dp"
-        android:layout_alignParentTop="true" android:layout_marginEnd="176dp"
-        android:background="@drawable/dex_edge_top_hint" android:clickable="true"
-        android:elevation="34dp" android:focusable="true" />
-    <View android:id="@+id/dex_edge_right" android:layout_width="20dp" android:layout_height="match_parent"
-        android:layout_above="@+id/dex_taskbar" android:layout_alignParentEnd="true"
-        android:background="@drawable/dex_edge_right_hint" android:clickable="true"
-        android:elevation="34dp" android:focusable="true" />
+
+    <!-- One UI 7 separa los dos paneles: se baja desde la esquina superior IZQUIERDA para las
+         notificaciones y desde la DERECHA para el panel rápido. Las tiras dejan libre el extremo
+         derecho de la barra de título de una ventana maximizada para no comerse sus botones. -->
+    <View android:id="@+id/dex_edge_top_left" android:layout_width="220dp" android:layout_height="26dp"
+        android:layout_alignParentTop="true" android:layout_alignParentStart="true"
+        android:background="@drawable/dex_edge_top_hint" android:clickable="true" android:elevation="34dp" android:focusable="true" />
+    <View android:id="@+id/dex_edge_top_right" android:layout_width="220dp" android:layout_height="26dp"
+        android:layout_alignParentTop="true" android:layout_alignParentEnd="true"
+        android:background="@drawable/dex_edge_top_hint" android:clickable="true" android:elevation="34dp" android:focusable="true" />
 </RelativeLayout>

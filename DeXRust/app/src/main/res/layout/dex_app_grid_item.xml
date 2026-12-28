@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="102dp" android:layout_height="100dp" android:gravity="center" android:orientation="vertical"
+    android:layout_width="84dp" android:layout_height="92dp" android:gravity="center" android:orientation="vertical"
     android:background="@drawable/dex_item" android:padding="8dp" android:clipChildren="false" android:clipToPadding="false">
-    <FrameLayout android:layout_width="60dp" android:layout_height="60dp" android:background="@drawable/dex_icon_plate"
+    <FrameLayout android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/dex_icon_plate"
         android:padding="4dp">
         <ImageView android:id="@+id/dex_app_item_icon" android:layout_width="match_parent" android:layout_height="match_parent"
             android:contentDescription="@null" />
     </FrameLayout>
     <TextView android:id="@+id/dex_app_item_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="5dp" android:ellipsize="end" android:gravity="center" android:maxLines="1"
+        android:layout_marginTop="4dp" android:ellipsize="end" android:gravity="center" android:maxLines="1"
         android:textColor="@color/dex_text_primary" android:textSize="11sp" />
 </LinearLayout>

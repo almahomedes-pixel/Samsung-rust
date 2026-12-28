@@ -6,13 +6,19 @@
     <LinearLayout android:id="@+id/dex_win_titlebar" android:layout_width="match_parent" android:layout_height="40dp"
         android:background="@drawable/dex_win_titlebar_inactive" android:gravity="center_vertical"
         android:orientation="horizontal" android:paddingStart="10dp" android:paddingEnd="8dp">
-        <ImageView android:id="@+id/dex_win_icon" android:layout_width="20dp" android:layout_height="20dp"
-            android:layout_marginEnd="8dp" android:contentDescription="@null" />
+        <ImageButton android:id="@+id/dex_win_icon" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_marginEnd="8dp" android:background="@drawable/dex_nav_button" android:scaleType="fitCenter"
+            android:padding="1dp" android:contentDescription="Menú de la ventana" />
         <TextView android:id="@+id/dex_win_title" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="@color/dex_text_primary"
             android:textSize="13sp" android:textStyle="bold" />
-        <ImageButton android:id="@+id/dex_win_snap_left" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_left" android:scaleType="fitCenter" android:padding="6dp" />
-        <ImageButton android:id="@+id/dex_win_snap_right" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_right" android:scaleType="fitCenter" android:padding="6dp" />
+        <!-- El icono de la app abre el menú de la ventana (Ajustar a la izquierda / derecha /
+             pantalla completa), igual que en el DeX del S25 Ultra; los botones de ajuste dejan de
+             estar a la vista y pasan a ese menú. -->
+        <ImageButton android:id="@+id/dex_win_snap_left" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" android:src="@drawable/ic_dx_left" android:background="@null" android:contentDescription="@null" />
+        <ImageButton android:id="@+id/dex_win_snap_right" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" android:src="@drawable/ic_dx_right" android:background="@null" android:contentDescription="@null" />
+        <!-- Orden del DeX original en el extremo derecho: fijar, minimizar, pantalla completa, cerrar. -->
+        <ImageButton android:id="@+id/dex_win_pin" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_pin" android:scaleType="fitCenter" android:padding="7dp" android:alpha="0.6" android:contentDescription="Fijar delante de las demás" />
         <ImageButton android:id="@+id/dex_win_minimize" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_min" android:scaleType="fitCenter" android:padding="6dp" />
         <ImageButton android:id="@+id/dex_win_maximize" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_max" android:scaleType="fitCenter" android:padding="6dp" />
         <ImageButton android:id="@+id/dex_win_close" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="2dp" android:background="@drawable/dex_nav_button" android:src="@drawable/ic_dx_close" android:scaleType="fitCenter" android:padding="7dp" />
