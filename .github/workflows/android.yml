@@ -1,0 +1,107 @@
+name: APK DeXRust
+
+# Compila el núcleo Rust para arm64 con cargo-ndk y genera el APK de prueba.
+# El proyecto vive en DeXRust/ (AGP 8.2.2 + Gradle 8.2 + JDK 17, compileSdk/minSdk 29).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "arena/*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  GRADLE_VERSION: "8.2"
+  NDK_VERSION: "26.1.10909125"
+  PROJECT_DIR: DeXRust
+
+jobs:
+  apk:
+    name: Construir APK (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Rust (objetivo aarch64-linux-android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.PROJECT_DIR }}/dexrust-core
+
+      - name: SDK de Android (plataforma 29 + NDK)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-29
+            build-tools;34.0.0
+            ndk;${{ env.NDK_VERSION }}
+          log-accepted-android-sdk-licenses: false
+
+      - name: cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Gradle ${{ env.GRADLE_VERSION }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Localizar el NDK instalado
+        run: |
+          set -euo pipefail
+          ndk="$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$ndk" ]; then
+            echo "No se encontró ningún NDK en $ANDROID_HOME/ndk" >&2
+            ls -l "$ANDROID_HOME" >&2 || true
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "NDK: $ndk"
+          "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version | head -2
+
+      - name: Compilar el núcleo Rust (libdexrust_core.so)
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_DIR/app/src/main/jniLibs"
+          cd "$PROJECT_DIR/dexrust-core"
+          cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+          ls -l ../app/src/main/jniLibs/arm64-v8a
+
+      - name: Construir el APK de prueba
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
+
+      - name: Mostrar el resultado
+        run: |
+          set -euo pipefail
+          find "$PROJECT_DIR/app/build/outputs/apk" -type f -printf '%10s  %p\n' | sort
+
+      - name: Subir el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeXRust-debug-apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
