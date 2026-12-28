@@ -125,11 +125,16 @@ propio y no dependen de la versión del sistema.
 
 ## 6. Verificación
 
-- **El APK se compila**: el flujo `APK DeXRust` de GitHub Actions (`.github/workflows/android.yml`)
-  terminó en verde y publicó el artefacto `DeXRust-debug-apk` (~379 KB, arm64).
-  Corrida de referencia: `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52207367533`.
-- Los 18 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
+- **El APK se compila, incluido el cristal esmerilado**: corrida verde
+  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52211932250`, artefacto
+  `DeXRust-debug-apk` (392 033 bytes, arm64). Antes de ésa, la referencia sin `DexBlur` era
+  `https://github.com/almahomedes-pixel/Samsung-rust/actions/runs/52207367533` (379 KB).
+- Los 19 fuentes Java pasan el analizador sintáctico y todos los recursos (`R.id`, `R.drawable`,
   `R.anim`, `R.layout`, `R.color`) están declarados.
+- Para leer un fallo desde fuera: el log crudo vive en un host que no responde, pero las anotaciones
+  sí se pueden pedir → `gh api repos/:owner/:repo/commits/<sha>/check-runs` para el id del check-run y
+  luego `gh api repos/:owner/:repo/check-runs/<id>/annotations` (el listado de check-runs **no** trae
+  las anotaciones dentro; hay que pedir ese endpoint aparte, y los mensajes vienen con `%3A` escapado).
 
 ### Fallos previos a la compilación que aparecieron al armar el CI
 
@@ -146,6 +151,7 @@ tenían nada que ver con las animaciones y que también se corrigieron:
 | `DexAccessibilityService` | `performBack()` / `performHome()` los llamaba el asistente y no estaban declarados |
 | `LiquidGlassStyle` | `GradientDrawable.setStroke(float,int)` no existe en API 29 → cast a `int` |
 | `DexSpring` | `ValueAnimator.getDurationScale()` es API oculta → se lee `Settings.Global.ANIMATOR_DURATION_SCALE` |
+| `DesktopActivity` | `glassPanel` llamaba a `dp(elevationDp)`, y el `dp()` del activity recibe `int`: con un `float` javac lo rechaza por pérdida de precisión → se multiplica por `getDisplayMetrics().density` |
 
 ### Escenario negro tras la intro (corregido en la corrida 52208576663)
 
