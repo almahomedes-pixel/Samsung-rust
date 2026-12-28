@@ -69,13 +69,36 @@ jobs:
           printf '::error::%s\n' "${detail:0:3900}"
           exit 1
 
-      - name: Comprobar la firma del APK
+      - name: Comprobar identidad y firma del APK
         run: |
           APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -1)
-          echo "APK: $APK"
           ls -l "$APK"
-          # build-tools trae apksigner: si la firma no existe, el teléfono rechaza instalar.
-          "$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --print-certs "$APK" | head -8
+          BADGE=$("$ANDROID_HOME"/build-tools/34.0.0/aapt2 dump badging "$APK" 2>/dev/null \
+            | grep -m1 -E "^package:")
+          SO=$(unzip -l "$APK" | grep -c '\.so$' || true)
+          SHA=$("$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --print-certs "$APK" 2>/dev/null \
+            | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          # ::notice:: aparece en las anotaciones de la corrida, que sí se pueden leer sin
+          # descargar el artefacto: así se comprueba paquete, versión, JNI y la huella de la firma.
+          echo "::notice title=APK::$BADGE"
+          echo "::notice title=librerias nativas::$SO (debe ser 0: sin JNI)"
+          echo "::notice title=Firma SHA-256::${SHA:-NINGUNA: el APK no está firmado}"
+          echo "$SHA" > /tmp/certsha.txt
+          "$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --verbose "$APK" | head -6
+
+      - name: Comparar la firma con la del keystore del repositorio
+        run: |
+          WANT=$(openssl pkcs12 -in keystore/dex25.p12 -passin pass:dex25dex -nokeys -clcerts 2>/dev/null \
+            | openssl x509 -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 | tr -d ':')
+          GOT=$(cat /tmp/certsha.txt)
+          echo "keystore del repo: $WANT"
+          echo "APK firmado con:   $GOT"
+          # Si divergen, el teléfono rechaza actualizar (INSTALL_FAILED_UPDATE_INCOMPATIBLE) y
+          # seguirías viendo la versión anterior: por eso esta comprobación corta la corrida.
+          if [ -n "$WANT" ] && [ "$WANT" != "$GOT" ]; then
+            echo "::error::la firma del APK no es la de keystore/dex25.p12: las instalaciones anteriores no se actualizarán"
+            exit 1
+          fi
 
       - name: Subir el APK
         uses: actions/upload-artifact@v4
